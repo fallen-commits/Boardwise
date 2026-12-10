@@ -94,9 +94,7 @@ h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
 .feature{background:var(--sidebar);display:flex;flex-direction:column}
 .feature-visual{display:grid;place-items:center;padding:10px;overflow:hidden}
 .mini-board{display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));width:min(100%,185px);aspect-ratio:1;
- border-radius:4px;overflow:hidden;--light:#f1efda;--dark:#a28a75}
-.lesson .mini-board{--light:#f3efd9;--dark:#9e8d74}
-.review .mini-board{--light:#f6ede0;--dark:#9b7c6b}
+ border-radius:4px;overflow:hidden;--light:#e6e1d7;--dark:#88827c}
 .tile{display:grid;place-items:center;background:var(--light);min-width:0;min-height:0}
 .tile.dark{background:var(--dark)}
 .tile.mark{box-shadow:inset 0 0 0 80px #f9d25e75}
@@ -144,7 +142,7 @@ dialog .btn{margin-top:14px}
 .online-player strong{font-size:14px}
 .online-clock{margin-left:auto;min-width:90px;text-align:right;background:var(--sidebar);border-radius:5px;padding:5px 10px;color:#e6e3e6;font-size:21px;font-weight:400;font-variant-numeric:tabular-nums}
 .online-player.guest .online-clock{background:#dcd5ca;color:#2a2624}
-.online-board.mini-board{width:100%;--light:#e6e1d7;--dark:#88827c}
+.online-board.mini-board{width:100%}
 .online-board .tile{position:relative}
 .online-board .tile img{width:89%;height:89%}
 .square-coordinate{position:absolute;pointer-events:none;color:#4d4946;font-size:clamp(8px,1.1vw,13px);font-weight:400;line-height:1}
@@ -190,12 +188,15 @@ dialog .btn{margin-top:14px}
 .settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 12px 12px;background:var(--sidebar)}
 .popup-card .settings-actions .btn{margin:0;min-height:37px}
 .popup-card .settings-actions .btn:only-child,#reveal[hidden]+.btn{grid-column:1/-1}
-.online-board,.settings-preview{--light:#e6e1d7;--dark:#88827c}
-.online-board[data-theme=walnut],.settings-preview[data-theme=walnut]{--light:#f1dec0;--dark:#a57856}
-.online-board[data-theme=moss],.settings-preview[data-theme=moss]{--light:#e4e5cc;--dark:#839174}
+.mini-board[data-theme=walnut]{--light:#f1dec0;--dark:#a57856}
+.mini-board[data-theme=moss]{--light:#e4e5cc;--dark:#839174}
 .piece-symbol{color:#1d1b1c;font:clamp(20px,4.4vw,62px)/1 system-ui,sans-serif;grid-area:1/1;pointer-events:none}
 .piece-symbol.white{color:#fff8eb;text-shadow:0 0 2px #171515,1px 1px #171515,-1px -1px #171515}
 .settings-preview .piece-symbol{font-size:clamp(17px,8vw,37px)}
+.feature .mini-board{container-type:inline-size}
+.feature .piece-symbol{font-size:9cqw}
+.feature .square-coordinate{font-size:clamp(6px,4.5cqw,9px)}
+.feature .square-rank{top:2px;left:2px}.feature .square-file{bottom:2px;right:2px}
 .dashboard-bar .profile{margin-left:auto}
 .online-regular{display:flex;flex:1;min-width:0;flex-direction:column}
 .train-title{padding:12px 12px 4px;font-size:25px;line-height:1;text-align:center}
@@ -587,7 +588,7 @@ function renderBoard(board, { flipped = false, coordinates = false, symbols = fa
   const rank = Math.floor(index / 8)
   const file = index % 8
   const cell = document.createElement('span')
-  cell.className = 'tile' + ((rank + file) % 2 ? ' dark' : '') + (highlight && marks.includes(index) ? ' mark' : '')
+  cell.className = 'tile' + ((rank + file) % 2 ? ' dark' : '') + (highlight && marks.includes(flipped ? 63 - index : index) ? ' mark' : '')
   if (piece !== '.') {
    const white = piece === piece.toUpperCase()
    if (symbols) {
@@ -620,7 +621,6 @@ function renderBoard(board, { flipped = false, coordinates = false, symbols = fa
  })
  board.replaceChildren(...tiles)
 }
-document.querySelectorAll('#dashboard-view .mini-board').forEach(board => renderBoard(board))
 
 const connectionText = document.querySelector('#connection-text')
 function updateConnection() {
@@ -773,7 +773,7 @@ window.addEventListener('hashchange', updateView)
 updateView()
 
 const onlineBoard = document.querySelector('.online-board')
-const reviewBoard = document.querySelector('.review .mini-board')
+const dashboardBoards = document.querySelectorAll('#dashboard-view .mini-board')
 const settingsDialog = document.querySelector('#board-settings')
 const settingsForm = document.querySelector('#settings-form')
 const settingsPreview = document.querySelector('.settings-preview')
@@ -798,17 +798,19 @@ try {
  }
 } catch { /* The offline HTML still works when browser storage is unavailable. */ }
 
-function drawConfiguredBoard(board, config, rows = 8) {
+function drawConfiguredBoard(board, config, { rows = 8, highlight = true } = {}) {
  board.dataset.theme = config.theme
  renderBoard(board, {
   flipped: config.flipped, coordinates: config.coordinates === 'inside',
-  symbols: config.pieces === 'symbols', rows
+  symbols: config.pieces === 'symbols', rows, highlight
  })
 }
 function applySettings() {
  drawConfiguredBoard(onlineBoard, settings)
  onlineBoard.setAttribute('aria-label', 'Chess starting position, ' + (settings.flipped ? 'Black' : 'White') + ' at the bottom')
- renderBoard(reviewBoard, { highlight: settings.reviewHighlight })
+ for (const board of dashboardBoards) {
+  drawConfiguredBoard(board, settings, { highlight: !board.closest('.review') || settings.reviewHighlight })
+ }
 }
 function draftSettings() {
  return Object.fromEntries(Object.keys(settingsDefaults).map(name => {
@@ -824,12 +826,12 @@ for (const trigger of document.querySelectorAll('[data-settings]')) {
    else field.value = value
   }
   resetSettingsTab()
-  drawConfiguredBoard(settingsPreview, settings, 3)
+  drawConfiguredBoard(settingsPreview, settings, { rows: 3 })
   settingsDialog.showModal()
   document.querySelector('#settings-tab-board').focus()
  })
 }
-settingsForm.addEventListener('change', () => drawConfiguredBoard(settingsPreview, draftSettings(), 3))
+settingsForm.addEventListener('change', () => drawConfiguredBoard(settingsPreview, draftSettings(), { rows: 3 }))
 settingsForm.addEventListener('submit', event => {
  event.preventDefault()
  const next = draftSettings()
