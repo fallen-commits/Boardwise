@@ -257,6 +257,26 @@ dialog .btn{margin-top:14px}
 .visual-game .promotion .piece-symbol{color:var(--ink)}
 .mini-board .piece-symbol{font-variant-emoji:text}
 .mini-board .piece-symbol.black-pawn{font-family:system-ui,"Segoe UI Symbol","Apple Symbols","DejaVu Sans",sans-serif}
+.online-tabs.has-local-game{grid-template-columns:repeat(4,minmax(0,1fr))}
+.local-game-panel{display:flex;flex:1;flex-direction:column;min-height:0}
+.online-regular:has(#online-local-game:not([hidden])) .online-panel-footer{display:none}
+.local-game-moves{flex:1;min-height:116px;max-height:clamp(160px,calc(100vh - 290px),535px);overflow:auto;overscroll-behavior:contain}
+.local-position-row,.local-game-moves .button{border:0;color:var(--ink);background:transparent;border-radius:5px;cursor:pointer;text-align:left;font-size:13px}
+.local-position-row{width:100%;padding:9px 11px}
+.local-game-moves :is(.local-position-row,.button):hover{background:#39363a}
+.local-game-moves [aria-current=step]{background:#3c3530;color:var(--lime)}
+.local-game-moves .move-table-head,.local-game-moves .move-row{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));align-items:center;gap:4px;padding:4px 9px}
+.local-game-moves .move-table-head{background:#262426;color:var(--muted);font-size:11px}
+.local-game-moves .move-row:nth-child(even){background:#262426}
+.local-game-moves .move-row>span:first-child{font-size:12px;color:var(--muted)}
+.local-game-moves .button{padding:5px 7px;font-variant-numeric:tabular-nums}
+.local-game-controls{padding:8px 9px;display:grid;gap:6px}
+.local-replay-controls,.local-game-actions{display:grid;gap:4px}
+.local-replay-controls{grid-template-columns:repeat(5,minmax(0,1fr))}
+.local-game-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
+.local-replay-controls .btn,.local-game-actions .btn{min-width:0;padding-inline:3px}
+.local-game-actions .btn{font-size:12px}
+.local-game-controls .btn:disabled,.popup-card .btn:disabled{opacity:.45;cursor:default;transform:none}
 </style>
 <!-- Montserrat font license
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
@@ -444,10 +464,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <section class="online-panel" aria-label="Online play controls">
     <div class="online-regular" id="online-regular">
     <div class="online-tabs" role="tablist" aria-label="Online play">
+     <button type="button" class="online-tab" id="tab-local-game" role="tab" aria-selected="false" aria-controls="online-local-game" tabindex="-1" hidden><i data-icon="play"></i>Moves</button>
      <button type="button" class="online-tab" id="tab-new" role="tab" aria-selected="true" aria-controls="online-new"><i data-icon="plus"></i>New Game</button>
      <button type="button" class="online-tab" id="tab-games" role="tab" aria-selected="false" aria-controls="online-games" tabindex="-1"><i data-icon="boards"></i>Games</button>
      <button type="button" class="online-tab" id="tab-players" role="tab" aria-selected="false" aria-controls="online-players" tabindex="-1"><i data-icon="social"></i>Players</button>
     </div>
+    <div class="local-game-panel" id="online-local-game" role="tabpanel" aria-labelledby="tab-local-game" hidden></div>
     <div class="online-panel-body" id="online-new" role="tabpanel" aria-labelledby="tab-new">
      <label class="challenge-field">Game type<select class="online-select" id="online-speed"><option value="bullet">Bullet</option><option value="blitz" selected>Blitz</option><option value="rapid">Rapid</option></select></label>
      <label class="challenge-field">Time control<select class="online-select" id="online-time"></select></label>
@@ -709,17 +731,20 @@ function wireTabs(tablist, onSelect) {
   }
   onSelect?.()
  }
- for (const [index, tab] of tabs.entries()) {
+ for (const tab of tabs) {
   tab.addEventListener('click', () => selectTab(tab))
   tab.addEventListener('keydown', event => {
-   const next = { ArrowRight: (index + 1) % tabs.length, ArrowLeft: (index + tabs.length - 1) % tabs.length, Home: 0, End: tabs.length - 1 }[event.key]
+   const visible = tabs.filter(item => !item.hidden)
+   const index = visible.indexOf(tab)
+   const next = { ArrowRight: (index + 1) % visible.length, ArrowLeft: (index + visible.length - 1) % visible.length, Home: 0, End: visible.length - 1 }[event.key]
    if (next === undefined) return
    event.preventDefault()
-   selectTab(tabs[next])
-   tabs[next].focus()
+   selectTab(visible[next])
+   visible[next].focus()
   })
  }
- return () => selectTab(tabs[0])
+ const initial = tabs.find(tab => tab.getAttribute('aria-selected') === 'true')
+ return () => selectTab(initial)
 }
 const resetOnlineTab = wireTabs(document.querySelector('.online-panel .online-tabs'))
 document.querySelector('[data-new-game]').addEventListener('click', event => {

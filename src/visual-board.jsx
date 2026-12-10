@@ -1,14 +1,19 @@
-import { useEffect, useMemo } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { PlayablePosition } from './board/LocalChessboard.jsx'
 import { colorName } from './board/geometry.js'
 import { formatClock } from './core/clock.js'
+import { position } from './core/game.js'
+import { LiveGamePanel } from './features/LiveGamePanel.jsx'
 import { useGame } from './features/useGame.js'
 import './board.css'
 
 const players = ['w', 'b']
 const mount = document.querySelector('#visual-game')
 const preview = document.querySelector('.online-board')
+const movesTab = document.querySelector('#tab-local-game')
+const movesPanel = document.querySelector('#online-local-game')
 const start = document.querySelector('#online-new [data-open=match-preview]')
 const clocks = [...document.querySelectorAll('.online-clock')]
 const root = createRoot(mount)
@@ -17,7 +22,15 @@ let initialControl
 
 function VisualGame({ appearance }) {
   const game = useGame({ initialControl, playerColors: players })
-  const last = useMemo(() => game.chess.history({ verbose: true }).at(-1), [game.chess])
+  const history = useMemo(() => game.chess.history({ verbose: true }), [game.chess])
+  const [reviewPly, setReviewPly] = useState(null)
+  const [playing, setPlaying] = useState(false)
+  const cursor = reviewPly ?? history.length
+  const reviewing = cursor < history.length
+  const shownPosition = useMemo(
+    () => reviewing ? position(game.game, cursor) : game.chess,
+    [game.game, game.chess, cursor, reviewing],
+  )
   const { remaining } = game.clockView
 
   useEffect(() => {
@@ -40,8 +53,38 @@ function VisualGame({ appearance }) {
     ? `${colorName(result.winner)} wins · ${result.reason}`
     : `Draw · ${result.reason}`)
 
-  return <PlayablePosition chess={game.chess} last={last} finished={Boolean(result)}
-    onMove={game.move} appearance={appearance} status={status || undefined} />
+  function navigate(ply) {
+    setPlaying(false)
+    setReviewPly(ply === history.length ? null : ply)
+  }
+
+  function toggleReplay() {
+    if (playing) {
+      setPlaying(false)
+      return
+    }
+    if (!reviewing) setReviewPly(0)
+    setPlaying(true)
+  }
+
+  useEffect(() => {
+    if (!playing || !reviewing) return
+    const timer = setTimeout(() => {
+      if (cursor + 1 >= history.length) {
+        setReviewPly(null)
+        setPlaying(false)
+      } else setReviewPly(cursor + 1)
+    }, 650)
+    return () => clearTimeout(timer)
+  }, [cursor, history.length, playing, reviewing])
+
+  return <>
+    <PlayablePosition chess={shownPosition} last={history[cursor - 1]} finished={reviewing || Boolean(result)}
+      onMove={game.move} appearance={appearance}
+      status={reviewing ? (cursor === 0 ? 'Starting Position' : 'Reviewing · ' + history[cursor - 1].san) : status || undefined} />
+    {createPortal(<LiveGamePanel history={history} cursor={cursor} playing={playing}
+      onNavigate={navigate} onToggleReplay={toggleReplay} game={game} />, movesPanel)}
+  </>
 }
 
 function render() {
@@ -63,6 +106,9 @@ function startLocalGame() {
   gameNumber += 1
   mount.dataset.active = 'true'
   mount.dispatchEvent(new Event('local-game-started'))
+  movesTab.hidden = false
+  movesTab.closest('.online-tabs').classList.add('has-local-game')
+  movesTab.click()
   render()
 }
 
