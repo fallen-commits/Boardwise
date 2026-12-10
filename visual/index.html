@@ -325,7 +325,13 @@ body:has(#auth-dialog[open]) #account-button{opacity:0}
  color:#fff;
  text-shadow:0 1px 2px rgb(41 30 19 / 85%),0 0 1px #291e13;
 }
-.auth-dialog::backdrop{backdrop-filter:blur(6px)}
+dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
+@media (prefers-reduced-motion:no-preference){
+ dialog[data-tilt-card]{
+  transform:perspective(850px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+  transition:transform 150ms ease-out;
+ }
+}
 .auth-form .btn{width:100%;margin:4px 0 0;min-height:39px}
 .auth-account{display:grid;gap:12px}
 .auth-identity{display:flex;align-items:center;gap:9px;padding:9px;background:var(--paper);border-radius:6px}
@@ -592,7 +598,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  </div>
 </main>
 
- <dialog id="auth-dialog" class="popup-card auth-dialog" aria-labelledby="auth-title">
+ <dialog data-tilt-card id="auth-dialog" class="popup-card auth-dialog" aria-labelledby="auth-title">
   <div class="auth-shell">
    <header class="settings-header">
     <div class="auth-heading">
@@ -649,7 +655,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <footer class="settings-actions"><button type="button" class="btn" data-cancel-custom>Cancel</button><button class="btn start">Apply Time Control</button></footer>
  </form>
 </dialog>
-<dialog id="board-settings" class="popup-card" aria-labelledby="settings-title">
+<dialog data-tilt-card id="board-settings" class="popup-card" aria-labelledby="settings-title">
  <form id="settings-form" class="popup-shell">
   <header class="settings-header">
    <h2 id="settings-title">Settings</h2>
@@ -1201,6 +1207,7 @@ document.addEventListener('click', event => {
   search.focus()
   results.replaceChildren()
  }
+ panel.toggleAttribute('data-tilt-card', ['messages', 'social'].includes(button.dataset.open))
  if (!panel.open) panel.showModal()
 })
 reveal.addEventListener('click', () => {
@@ -1399,6 +1406,27 @@ if (location.protocol !== 'file:') {
   .catch(() => setSignedInUser(null))
 }
 
+const allowCardMotion = matchMedia('(prefers-reduced-motion: no-preference)')
+for (const card of [authDialog, panel, document.querySelector('#board-settings')]) {
+ const resetTilt = () => {
+  card.style.removeProperty('--tilt-x')
+  card.style.removeProperty('--tilt-y')
+ }
+ card.addEventListener('pointermove', event => {
+  if (event.pointerType !== 'mouse' || !allowCardMotion.matches || !card.hasAttribute('data-tilt-card')) return
+  const { left, top, width, height } = card.getBoundingClientRect()
+  const x = (event.clientX - left) / width * 2 - 1
+  const y = (event.clientY - top) / height * 2 - 1
+  if (Math.abs(x) > 1 || Math.abs(y) > 1) {
+   resetTilt()
+   return
+  }
+  card.style.setProperty('--tilt-x', `${-y * 3}deg`)
+  card.style.setProperty('--tilt-y', `${x * 3}deg`)
+ })
+ card.addEventListener('pointerleave', resetTilt)
+ card.addEventListener('close', resetTilt)
+}
 </script>
 <script type="module">
 if (location.protocol !== 'file:') import('../src/visual-board.jsx')
