@@ -303,22 +303,36 @@ dialog .btn{margin-top:14px}
  box-shadow:var(--shadow-soft)
 }
 
- .auth-dialog{height:min(480px,calc(100dvh - 24px));min-height:0;max-height:none;overflow:hidden}
- .auth-shell{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;min-height:0}
- .auth-dialog .settings-header{padding:12px 14px}
- .auth-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 12px;border-radius:6px}
- .auth-tabs .online-tab{min-height:40px}
- .auth-body{display:grid;gap:9px;padding:12px}
- .auth-form{display:grid;gap:8px}
- .auth-form .challenge-field{margin:0}
- .auth-form .online-select{width:100%;font:inherit;font-weight:600}
- .auth-form .btn{width:100%;margin:0;min-height:42px}
- .auth-account{display:grid;gap:10px}
- .auth-account p{margin:0}
- .auth-account strong{display:block;margin-top:4px;color:var(--ink)}
- .auth-account .btn{width:100%;margin:0}
- .auth-feedback{min-height:18px;margin:0;padding:0 12px 12px;color:var(--muted);font-size:12px}
- .auth-feedback[data-error=true]{color:#ef9b91}
+#account-button{margin-left:auto}
+#account-button:not([data-authenticated]){min-height:34px;padding:5px 11px;margin-top:0;font-size:13px}
+#account-button[data-authenticated] .avatar{width:30px;height:30px}
+.auth-shell{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;min-height:0}
+.auth-dialog .settings-header{padding:15px 16px 12px;gap:8px}
+.auth-heading{display:flex;align-items:center;gap:9px;min-width:0}
+.auth-heading .brand-mark{width:20px;height:20px;flex:none}
+.auth-dialog .settings-header h2{font-size:22px;line-height:1.15}
+.auth-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 16px;border-radius:6px}
+.auth-tabs .online-tab{min-height:36px}
+.auth-body{min-height:0;overflow:auto;overscroll-behavior:contain;padding:14px 16px 10px}
+.auth-form{display:grid;gap:10px}
+.auth-form .challenge-field{margin:0;color:var(--ink);font-size:13px;font-weight:650}
+.auth-form .online-select{width:100%;min-width:0;font:inherit;font-weight:500}
+.auth-form .online-select:hover{background:#302d31}
+.auth-form .btn{width:100%;margin:4px 0 0;min-height:39px}
+.auth-account{display:grid;gap:12px}
+.auth-identity{display:flex;align-items:center;gap:9px;padding:9px;background:var(--paper);border-radius:6px}
+.auth-identity strong,.auth-identity small{display:block}
+.auth-identity small{color:var(--muted);margin-bottom:2px;font-size:11px}
+.auth-account .btn{width:100%;margin:0}
+.auth-feedback{margin:0;padding:8px 16px 12px;color:var(--muted);font-size:12px}
+.auth-feedback:empty{padding:0}
+.auth-feedback[data-error=true]{color:#ef9b91}
+.auth-dialog .btn:disabled{opacity:.5;cursor:wait}
+@media(max-width:420px){
+ #account-button:not([data-authenticated]){min-height:31px;padding-inline:8px;font-size:11px}
+ .auth-dialog .settings-header,.auth-body{padding-inline:12px}
+ .auth-tabs{margin-inline:12px}
+}
 
 </style>
 <!-- Montserrat font license
@@ -443,8 +457,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="workspace">
   <header class="dashboard-bar">
    <span class="connection" role="status" title="Browser network status"><span class="connection-dot" aria-hidden="true"></span><span id="connection-text">Connected</span></span>
-   <button class="profile" id="account-button" type="button" aria-label="Log in or create an account">
-    <span class="avatar"><i data-icon="user"></i></span><strong id="account-label">Log in</strong>
+   <button class="btn start" id="account-button" type="button" aria-label="Create an Account">
+    <span class="avatar" id="account-avatar" hidden><i data-icon="user"></i></span><strong id="account-label">Create an Account</strong>
    </button>
   </header>
   <div id="dashboard-view">
@@ -573,27 +587,34 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <dialog id="auth-dialog" class="popup-card auth-dialog" aria-labelledby="auth-title">
   <div class="auth-shell">
    <header class="settings-header">
-    <h2 id="auth-title">Welcome to Boardwise</h2>
+    <div class="auth-heading">
+     <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+     <h2 id="auth-title">Create an Account</h2>
+    </div>
     <button type="button" class="icon-button" data-auth-close aria-label="Close account dialog"><i data-icon="close"></i></button>
    </header>
    <div class="online-tabs auth-tabs" id="auth-tabs" role="tablist" aria-label="Account access">
-    <button type="button" class="online-tab" role="tab" aria-selected="true" data-auth-mode="login">Log in</button>
-    <button type="button" class="online-tab" role="tab" aria-selected="false" data-auth-mode="register">Sign up</button>
+    <button type="button" class="online-tab" id="auth-register-tab" role="tab" aria-selected="true" aria-controls="auth-register-panel" data-auth-mode="register">Sign up</button>
+    <button type="button" class="online-tab" id="auth-login-tab" role="tab" aria-selected="false" aria-controls="auth-login-panel" data-auth-mode="login" tabindex="-1">Log in</button>
    </div>
-   <div class="auth-body">
-    <form id="auth-login-form" class="auth-form">
-     <label class="challenge-field">Username or email<input class="online-select" name="identifier" type="text" autocomplete="username" maxlength="254" required></label>
-     <label class="challenge-field">Password<input class="online-select" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
-     <button class="btn start" type="submit">Log in</button>
-    </form>
-    <form id="auth-register-form" class="auth-form" hidden>
-     <label class="challenge-field">Username<input class="online-select" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required></label>
-     <label class="challenge-field">Email<input class="online-select" name="email" type="email" autocomplete="email" maxlength="254" required></label>
-     <label class="challenge-field">Password<input class="online-select" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
-     <button class="btn start" type="submit">Create account</button>
-    </form>
+   <div class="settings-body auth-body">
+    <section id="auth-register-panel" role="tabpanel" aria-labelledby="auth-register-tab">
+     <form id="auth-register-form" class="auth-form">
+      <label class="challenge-field">Username<input class="online-select" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required></label>
+      <label class="challenge-field">Email<input class="online-select" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+      <label class="challenge-field">Password<input class="online-select" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+      <button class="btn start" type="submit">Create an Account</button>
+     </form>
+    </section>
+    <section id="auth-login-panel" role="tabpanel" aria-labelledby="auth-login-tab" hidden>
+     <form id="auth-login-form" class="auth-form">
+      <label class="challenge-field">Username or email<input class="online-select" name="identifier" type="text" autocomplete="username" maxlength="254" required></label>
+      <label class="challenge-field">Password<input class="online-select" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+      <button class="btn start" type="submit">Log in</button>
+     </form>
+    </section>
     <section id="auth-account" class="auth-account" hidden>
-     <p>Signed in as <strong id="auth-account-name"></strong></p>
+     <div class="auth-identity"><span class="avatar"><i data-icon="user"></i></span><span><small>Signed in as</small><strong id="auth-account-name"></strong></span></div>
      <button class="btn" id="auth-logout" type="button">Log out</button>
     </section>
    </div>
@@ -1212,6 +1233,7 @@ search.addEventListener('keydown', event => {
 const authDialog = document.querySelector('#auth-dialog')
 const authButton = document.querySelector('#account-button')
 const authLabel = document.querySelector('#account-label')
+const authAvatar = document.querySelector('#account-avatar')
 const authTitle = document.querySelector('#auth-title')
 const authTabs = document.querySelector('#auth-tabs')
 const authLoginForm = document.querySelector('#auth-login-form')
@@ -1223,8 +1245,11 @@ let signedInUser = null
 
 function setSignedInUser(user) {
  signedInUser = user || null
- authLabel.textContent = signedInUser ? signedInUser.username : 'Log in'
- authButton.setAttribute('aria-label', signedInUser ? signedInUser.username + ' account' : 'Log in or create an account')
+ authAvatar.hidden = !signedInUser
+ authButton.toggleAttribute('data-authenticated', Boolean(signedInUser))
+ authButton.className = signedInUser ? 'profile' : 'btn start'
+ authLabel.textContent = signedInUser ? signedInUser.username : 'Create an Account'
+ authButton.setAttribute('aria-label', signedInUser ? signedInUser.username + ' account' : 'Create an Account')
  authAccountName.textContent = signedInUser ? signedInUser.username : ''
 }
 
@@ -1236,23 +1261,22 @@ function setAuthFeedback(message, isError = false) {
 function showAuthMode(mode) {
  const isAccount = mode === 'account'
  authTabs.hidden = isAccount
- authLoginForm.hidden = mode !== 'login'
- authRegisterForm.hidden = mode !== 'register'
  authAccount.hidden = !isAccount
- authTitle.textContent = isAccount ? 'Your account' : mode === 'register' ? 'Create your account' : 'Welcome to Boardwise'
+ authTitle.textContent = isAccount ? 'Your account' : mode === 'register' ? 'Create an Account' : 'Log in to Boardwise'
  for (const tab of authTabs.querySelectorAll('[data-auth-mode]')) {
-  tab.setAttribute('aria-selected', String(tab.dataset.authMode === mode))
+  const selected = tab.dataset.authMode === mode
+  tab.setAttribute('aria-selected', String(selected))
+  tab.tabIndex = selected ? 0 : -1
+  document.getElementById(tab.getAttribute('aria-controls')).hidden = !selected
  }
  setAuthFeedback('')
- if (!isAccount) {
-  const form = mode === 'register' ? authRegisterForm : authLoginForm
-  form.querySelector('input')?.focus()
- }
 }
 
 function openAuthDialog() {
- showAuthMode(signedInUser ? 'account' : 'login')
+ showAuthMode(signedInUser ? 'account' : 'register')
  if (!authDialog.open) authDialog.showModal()
+ const initialFocus = signedInUser ? authDialog.querySelector('[data-auth-close]') : authRegisterForm.querySelector('input')
+ initialFocus?.focus()
 }
 
 async function accountRequest(url, method = 'GET', body = undefined) {
@@ -1282,8 +1306,16 @@ async function accountRequest(url, method = 'GET', body = undefined) {
  return result
 }
 
-for (const tab of authTabs.querySelectorAll('[data-auth-mode]')) {
+const accountTabs = [...authTabs.querySelectorAll('[data-auth-mode]')]
+for (const [index, tab] of accountTabs.entries()) {
  tab.addEventListener('click', () => showAuthMode(tab.dataset.authMode))
+ tab.addEventListener('keydown', event => {
+  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+  event.preventDefault()
+  const next = accountTabs[event.key === 'Home' ? 0 : event.key === 'End' ? accountTabs.length - 1 : 1 - index]
+  showAuthMode(next.dataset.authMode)
+  next.focus()
+ })
 }
 authButton.addEventListener('click', openAuthDialog)
 for (const button of authDialog.querySelectorAll('[data-auth-close]')) {
