@@ -38,7 +38,8 @@ test('board settings update the playable board without resetting the game', asyn
   await page.getByRole('button', { name: 'Start Game' }).click()
   await move(page, 'e2', 'e4')
 
-  await page.getByRole('button', { name: 'Board settings' }).click()
+  await expect(page.locator('[data-settings]')).toHaveCount(1)
+  await page.getByRole('complementary', { name: 'Boardwise sidebar' }).getByRole('button', { name: 'Settings', exact: true }).click()
   const settings = page.getByRole('dialog', { name: 'Settings' })
   await settings.getByLabel('Coordinates').selectOption('hidden')
   await settings.getByRole('switch', { name: 'Flip board' }).check()

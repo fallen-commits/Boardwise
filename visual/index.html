@@ -205,7 +205,6 @@ dialog .btn{margin-top:14px}
 .train-engine{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:var(--paper);border-radius:6px}
 .train-engine h3{font-size:16px}
 .train-engine .icon{width:21px;height:21px;color:var(--lime)}
-.online-view[data-train] .online-player .icon-button{margin-left:auto}
 .train-body{display:flex;flex:1;flex-direction:column}
 .train-levels-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:5px 0;border:0;background:none;color:var(--ink);font-size:13px;font-weight:750;text-align:left}
 .train-levels-toggle .icon{width:16px;height:16px}
@@ -466,7 +465,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="online-player">
      <span class="avatar"><i data-icon="user"></i></span><strong id="opponent-label">Opponent</strong>
      <output class="online-clock" aria-label="Opponent time">5:00</output>
-     <button type="button" class="icon-button" data-settings aria-label="Board settings" title="Board settings"><i data-icon="gear"></i></button>
     </div>
     <div class="mini-board online-board" data-position="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" role="img" aria-label="Chess starting position, White at the bottom"></div>
     <div class="visual-game" id="visual-game" hidden></div>
@@ -807,7 +805,6 @@ function updateOpponent() {
  mount.hidden = !localActive
  document.querySelector('.online-board').hidden = localActive
  for (const clock of clocks) clock.hidden = isTrain
- onlineView.toggleAttribute('data-train', isTrain)
 }
 trainLevels.addEventListener('change', updateOpponent)
 levelsToggle.addEventListener('click', () => {
