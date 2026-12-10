@@ -3,40 +3,48 @@ import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Flag, Handshake, 
 import { colorName } from '../board/geometry.js'
 import { MoveList } from './GamePanel.jsx'
 
-function GameDecision({ request, turn, onClose, onConfirm, finished }) {
-  const ref = useRef(null)
+function GameDecision({ request, turn, onClose, onConfirm }) {
   const resign = request === 'resign'
   const player = colorName(turn)
   const other = colorName(turn === 'w' ? 'b' : 'w')
 
-  useEffect(() => {
-    ref.current.showModal()
-  }, [])
-
-  return <dialog ref={ref} className="popup-card" aria-label={resign ? 'Resign game' : 'Draw request'} onClose={onClose}>
-    <form method="dialog" className="popup-shell">
-      <header className="settings-header"><h2>{resign ? 'Resign game?' : 'Draw request'}</h2></header>
-      <div className="settings-body">
-        <p>{finished ? 'This game has already ended.' : resign
-          ? `${player} will resign.`
-          : `${player} requests a draw. ${other}, do you accept?`}</p>
-      </div>
-      <footer className="settings-actions">
-        <button className="btn" autoFocus>{resign ? 'Cancel' : 'Decline'}</button>
-        <button type="button" className="btn start" disabled={finished} onClick={() => {
-          ref.current.close()
-          onConfirm()
-        }}>{resign ? 'Resign' : 'Accept Draw'}</button>
-      </footer>
-    </form>
-  </dialog>
+  return <div id="local-game-decision" className="local-game-decision" data-request={request}
+    role="group" aria-label={resign ? 'Resign game' : 'Draw request'}
+    onKeyDown={event => {
+      if (event.key === 'Escape') {
+        event.preventDefault()
+        onClose()
+      }
+    }}>
+    <p>{resign ? `${player}, resign this game?` : `${player} requests a draw. ${other}, do you accept?`}</p>
+    <div className="local-decision-actions">
+      <button type="button" className="btn" autoFocus onClick={onClose}>{resign ? 'Cancel' : 'Decline'}</button>
+      <button type="button" className="btn start" onClick={onConfirm}>{resign ? 'Confirm Resign' : 'Accept Draw'}</button>
+    </div>
+  </div>
 }
 
 export function LiveGamePanel({ history, cursor, playing, onNavigate, onToggleReplay, game }) {
   const [request, setRequest] = useState(null)
   const scroll = useRef(null)
+  const resignButton = useRef(null)
+  const drawButton = useRef(null)
   const end = history.length
   const finished = Boolean(game.result)
+  const decision = !finished && request?.ply === end ? request.kind : null
+
+  function closeDecision() {
+    setRequest(null)
+    const trigger = decision === 'resign' ? resignButton : drawButton
+    trigger.current?.focus()
+  }
+
+  function confirmDecision() {
+    if (!decision) return
+    setRequest(null)
+    if (decision === 'resign') game.resign()
+    else game.acceptDraw()
+  }
   const replayControls = [
     ['First move', ChevronFirst, () => onNavigate(0), cursor === 0],
     ['Previous move', ChevronLeft, () => onNavigate(cursor - 1), cursor === 0],
@@ -69,17 +77,20 @@ export function LiveGamePanel({ history, cursor, playing, onNavigate, onToggleRe
             <Icon size={19} aria-hidden="true" />
           </button>)}
       </div>
+      {decision && <GameDecision key={decision} request={decision} turn={game.turn}
+        onClose={closeDecision} onConfirm={confirmDecision} />}
       <div className="local-game-actions">
-        <button type="button" className="btn" onClick={() => setRequest('resign')} disabled={finished}>
+        <button type="button" className="btn" ref={resignButton}
+          aria-expanded={decision === 'resign'} aria-controls={decision === 'resign' ? 'local-game-decision' : undefined}
+          onClick={() => setRequest({ kind: 'resign', ply: end })} disabled={finished}>
           <Flag size={16} aria-hidden="true" />Resign
         </button>
-        <button type="button" className="btn" onClick={() => setRequest('draw')} disabled={finished}>
+        <button type="button" className="btn" ref={drawButton}
+          aria-expanded={decision === 'draw'} aria-controls={decision === 'draw' ? 'local-game-decision' : undefined}
+          onClick={() => setRequest({ kind: 'draw', ply: end })} disabled={finished}>
           <Handshake size={16} aria-hidden="true" />Request Draw
         </button>
       </div>
     </footer>
-    {request && <GameDecision request={request} turn={game.turn} finished={finished}
-      onClose={() => setRequest(null)}
-      onConfirm={request === 'resign' ? game.resign : game.acceptDraw} />}
   </>
 }
