@@ -1,34 +1,49 @@
 # Boardwise
 
-The main app combines the dashboard and the playable chessboard. Start a game from the dashboard, or open **Play Online**, choose a time control, and click **Start Game**. Two players can share the board locally. The first move starts the countdown. The Settings gear can change board appearance without resetting the position.
+Boardwise keeps its visual interface in `visual/index.html` and mounts the shared playable board through Vite. The account API is served by Vite in development and by the production Node server after a build.
 
-## Run locally
+## Requirements
 
-Use Node.js 22.12 or later.
+- Node.js 22.12 or later
+- PostgreSQL 14 or later
+
+## Set up the account database
+
+Create a PostgreSQL database and a user for Boardwise. Copy `.env.example` to `.env` and set `DATABASE_URL` to your PostgreSQL connection string. Keep `.env` private; it is ignored by Git.
+
+Run the database migration once:
 
 ```sh
-npm ci
+npm install
+npm run migrate
+```
+
+The migration creates the `users`, `user_sessions`, and `schema_migrations` tables. Applied migrations are skipped on later runs.
+
+## Development
+
+```sh
 npm run dev
 ```
 
-Open the URL Vite prints. The root opens the dashboard at `/visual/`. The standalone board is also available at `/board/`. If Vite is already running from an older checkout, restart it after updating.
+Open the Vite URL it prints. The Vite development server also exposes the account API at `/api`.
 
-`npm run build` creates all three routes in `dist/`. Serve that directory through an HTTP server or run `npx vite preview` to check the production build. Opening the downloaded `visual/index.html` directly still shows the offline visual preview. Start Vite to use its integrated board. Stockfish, friend invitations, and live matchmaking are visual previews.
+## Production
 
-## Use the component
-
-Import `LocalChessboard` from `src/boardwise.js` and load `src/tokens.css`, `src/ui.css`, and `src/board.css`. Serve `public/pieces` at `/pieces`. The component uses the Cburnett artwork and delegates move generation and validation to chess.js.
-
-```jsx
-<LocalChessboard />
+```sh
+npm run build
+npm start
 ```
+
+The production Node server serves `dist/` and the account API on port 8080 by default. Set `PORT` to change the port and set `NODE_ENV=production` to enable Secure session cookies. Use HTTPS before allowing public sign-ups.
+
+The first account milestone supports registration, login by username or email, logout, and restoring a session after page refresh. Passwords use Argon2id; only hashes of random session tokens are stored in PostgreSQL.
+
+Email verification, password reset, and public profile/rating features are not included yet.
 
 ## Test
 
 ```sh
 npm test
-npx playwright install chromium
-npm run test:browser
+npm run build
 ```
-
-Set `CHROMIUM_PATH` to a compatible installed Chromium executable if needed. The browser suite uses port 3000.
