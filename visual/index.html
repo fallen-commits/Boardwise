@@ -70,15 +70,10 @@ h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
  border-radius:8px;font-weight:790;font-size:13px;white-space:nowrap
 }
 .btn,.time{
- position:relative;isolation:isolate;
  --button-base:var(--paper);--button-hover:#333033;--button-pressed:#212022;--button-rim:#544e54;
  border:0;color:var(--ink);background-color:var(--button-base);
  box-shadow:inset 0 1px var(--button-rim),0 1px 2px #120e1250;
  transition:background-color 150ms,box-shadow 150ms,transform 150ms
-}
-.btn::before,.time::before{
- content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;pointer-events:none;
- background:linear-gradient(to bottom,rgb(255 255 255 / 8%),transparent)
 }
 .btn:hover,.time:hover{background-color:var(--button-hover)}
 .time[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--lime)}
@@ -87,17 +82,13 @@ h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
  box-shadow:inset 0 1px 2px #261b2145;
  transform:translateY(1px)
 }
-.btn:active::before,.time:active::before{
- background:linear-gradient(to bottom,rgb(255 255 255 / 3%),transparent)
-}
 @media(prefers-reduced-motion:reduce){.btn,.time{transition:none}.btn:active,.time:active{transform:none}}
 .btn .icon{width:17px;height:17px}
 .start{
- --button-base:#80684e;--button-hover:#897056;--button-pressed:#6f5841;--button-rim:#c8ae87;
+ --button-base:var(--lime);--button-hover:#fae9ca;--button-pressed:#dfc9a6;--button-rim:#ffefd3;
+ color:#30251e;
  margin-top:7px;min-height:45px;font-size:15px
 }
-.start::before{background:linear-gradient(to bottom,#ffffff12,#23160744)}
-.start:active::before{background:linear-gradient(to bottom,#ffffff08,#23160744)}
 .modes{display:grid;gap:5px;margin-top:auto;padding-top:10px}
 .modes .btn{font-size:12px;padding-inline:4px;gap:4px;white-space:normal;line-height:1.15}
 .feature{background:var(--sidebar);display:flex;flex-direction:column}
