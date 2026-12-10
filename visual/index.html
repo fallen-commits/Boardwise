@@ -170,9 +170,10 @@ dialog .btn{margin-top:14px}
 @media(max-width:1040px){.online-view{grid-template-columns:minmax(0,1fr) minmax(215px,248px);gap:11px}.online-panel-body{padding:11px}}
 @media(max-width:820px){.online-view{grid-template-columns:minmax(0,600px)}}
 @media(max-width:420px){.online-player{gap:5px}.online-clock{min-width:65px;font-size:17px}.online-player .avatar{width:27px;height:27px}.online-player strong{font-size:12px}}
-#board-settings{padding:0;width:min(432px,calc(100vw - 24px));height:min(480px,calc(100dvh - 24px));max-width:none;max-height:none;overflow:hidden}
-#settings-form{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%}
-#board-settings .settings-header{padding:8px 12px 6px;margin:0}
+.popup-card{padding:0;width:min(432px,calc(100vw - 24px));height:min(480px,calc(100dvh - 24px));max-width:none;max-height:none;overflow:hidden}
+.popup-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
+#settings-form{grid-template-rows:auto auto minmax(0,1fr) auto}
+.popup-card .settings-header{padding:8px 12px 6px;margin:0}
 .settings-header h2{font-size:19px}
 .settings-tabs{grid-template-columns:repeat(3,minmax(0,1fr));margin:0 9px;border-radius:6px}
 .settings-tabs .online-tab{min-height:47px}
@@ -187,7 +188,8 @@ dialog .btn{margin-top:14px}
 .settings-switch:checked::before{background:#30251e;transform:translateX(17px)}
 @media(prefers-reduced-motion:reduce){.settings-switch,.settings-switch::before{transition:none}}
 .settings-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:9px 12px 12px;background:var(--sidebar)}
-#board-settings .settings-actions .btn{margin:0;min-height:37px}
+.popup-card .settings-actions .btn{margin:0;min-height:37px}
+.popup-card .settings-actions .btn:only-child,#reveal[hidden]+.btn{grid-column:1/-1}
 .online-board,.settings-preview{--light:#e6e1d7;--dark:#88827c}
 .online-board[data-theme=walnut],.settings-preview[data-theme=walnut]{--light:#f1dec0;--dark:#a57856}
 .online-board[data-theme=moss],.settings-preview[data-theme=moss]{--light:#e4e5cc;--dark:#839174}
@@ -195,6 +197,32 @@ dialog .btn{margin-top:14px}
 .piece-symbol.white{color:#fff8eb;text-shadow:0 0 2px #171515,1px 1px #171515,-1px -1px #171515}
 .settings-preview .piece-symbol{font-size:clamp(17px,8vw,37px)}
 .dashboard-bar .profile{margin-left:auto}
+.online-regular{display:flex;flex:1;min-width:0;flex-direction:column}
+.friend-view{display:flex;flex:1;flex-direction:column;min-width:0}
+.friend-header{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#181719}
+.friend-header h2{font-size:17px}
+.friend-picker,.friend-challenge{padding:12px}
+.friend-search{background:var(--paper);margin-bottom:9px}
+.friend-list-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;justify-content:flex-start}
+.friend-list-item .rating{margin-left:auto}
+.friend-avatar{width:29px;height:29px;border-radius:5px;background:#e1cdae;color:#32271f;display:grid;place-items:center;flex:none;font-weight:800;font-size:11px}
+.friend-profile{display:grid;justify-items:center;gap:6px;margin:1px 0 12px}
+.friend-profile .friend-avatar{width:58px;height:58px;font-size:22px}
+.friend-challenge{display:flex;flex:1;flex-direction:column}
+.friend-challenge .challenge-field{margin:4px 0}
+.friend-challenge .online-select{min-height:34px}
+.friend-rated{min-height:36px}
+.friend-side{min-width:0;margin:4px 0 10px;padding:0;border:0;display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.friend-side legend{padding:0;margin-bottom:4px;color:var(--muted);font-size:13px}
+.friend-side label{position:relative;cursor:pointer}
+.friend-side input{position:absolute;width:1px;height:1px;opacity:0}
+.friend-side span{display:grid;place-items:center;min-height:34px;border-radius:6px;background:var(--paper);font-size:13px;font-weight:700}
+.friend-side input:checked+span,#challenge-code-toggle[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--lime)}
+.friend-side input:focus-visible+span{outline:2px solid var(--lime);outline-offset:2px}
+.friend-actions{margin-top:auto;display:grid;gap:6px;padding-top:6px}
+.friend-actions .start{margin:0}
+.friend-code,.friend-feedback{display:block;font-size:12px;color:var(--muted);line-height:1.45}
+.friend-code{padding:5px 7px;background:var(--paper);border-radius:5px;font-variant-numeric:tabular-nums}
 </style>
 <!-- Montserrat font license
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
@@ -335,7 +363,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="modes">
      <a class="btn" href="#online">Play Online</a>
      <button class="btn" data-open="train">Train</button>
-     <button class="btn" data-open="friend">Play a Friend</button>
+     <a class="btn" href="#online-friend">Play a Friend</a>
     </div>
    </section>
    <article class="feature" id="puzzles">
@@ -379,6 +407,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
    </div>
    <section class="online-panel" aria-label="Online play controls">
+    <div class="online-regular" id="online-regular">
     <div class="online-tabs" role="tablist" aria-label="Online play">
      <button type="button" class="online-tab" id="tab-new" role="tab" aria-selected="true" aria-controls="online-new"><i data-icon="plus"></i>New Game</button>
      <button type="button" class="online-tab" id="tab-games" role="tab" aria-selected="false" aria-controls="online-games" tabindex="-1"><i data-icon="boards"></i>Games</button>
@@ -391,31 +420,70 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <button type="button" class="btn start" data-open="match-preview">Start Game</button>
      <div class="online-mode-actions">
       <button type="button" class="btn" id="open-challenge"><i data-icon="gear"></i>Custom Challenge</button>
-      <button type="button" class="btn" data-open="friend"><i data-icon="social"></i>Play a Friend</button>
+      <a class="btn" href="#online-friend"><i data-icon="social"></i>Play a Friend</a>
      </div>
     </div>
     <div class="online-panel-body" id="online-games" role="tabpanel" aria-labelledby="tab-games" hidden><div class="online-list" id="online-game-list" aria-label="Sample games"></div></div>
     <div class="online-panel-body" id="online-players" role="tabpanel" aria-labelledby="tab-players" hidden><div class="online-list" id="online-player-list" aria-label="Sample players"></div></div>
     <footer class="online-panel-footer"><button type="button" class="icon-button" data-open="messages" aria-label="Messages" title="Messages"><i data-icon="message"></i></button><span>Online preview</span></footer>
+    </div>
+    <section class="friend-view" id="friend-view" aria-label="Play a Friend" hidden>
+     <header class="friend-header">
+      <a class="icon-button" id="friend-exit" href="#online" aria-label="Back to online play"><i data-icon="back"></i></a>
+      <button class="icon-button" id="friend-back" type="button" aria-label="Back to friends" hidden><i data-icon="back"></i></button>
+      <h2 id="friend-heading" tabindex="-1">Play a Friend</h2>
+     </header>
+     <div id="friend-picker" class="friend-picker">
+      <label class="search friend-search"><i data-icon="search"></i><input id="friend-search" aria-label="Search friends" type="search" placeholder="Search friends" autocomplete="off"></label>
+      <div class="online-list" id="friend-list" aria-live="polite"></div>
+     </div>
+     <form id="friend-challenge" class="friend-challenge" hidden>
+      <div class="friend-profile">
+       <div class="friend-avatar" id="friend-avatar" aria-hidden="true"></div>
+       <div><strong id="friend-name"></strong> <span class="rating" id="friend-rating"></span></div>
+      </div>
+      <label class="challenge-field">Game type<select class="online-select" name="speed"><option value="bullet">Bullet</option><option value="blitz" selected>Blitz</option><option value="rapid">Rapid</option></select></label>
+      <label class="challenge-field">Time control<select class="online-select" name="time"></select></label>
+      <label class="settings-row friend-rated">Rated<input class="settings-switch" type="checkbox" name="rated" role="switch"></label>
+      <fieldset class="friend-side">
+       <legend>Play as</legend>
+       <label><input type="radio" name="color" value="white" checked><span>White</span></label>
+       <label><input type="radio" name="color" value="black"><span>Black</span></label>
+      </fieldset>
+      <div class="friend-actions">
+       <button type="submit" class="btn start">Send Challenge</button>
+       <button type="button" class="btn" id="challenge-code-toggle" aria-pressed="false" aria-controls="friend-code">Challenge Code</button>
+       <output id="friend-code" class="friend-code" hidden></output>
+       <p id="friend-feedback" class="friend-feedback" role="status" hidden></p>
+      </div>
+     </form>
+    </section>
    </section>
   </section>
  </div>
 </main>
-<dialog id="panel" aria-labelledby="panel-title">
- <header><h2 id="panel-title"></h2><form method="dialog"><button class="icon-button" aria-label="Close"><i data-icon="close"></i></button></form></header>
- <p id="panel-copy"></p>
- <button class="btn" id="reveal" type="button" hidden>Reveal solution</button>
-</dialog>
-<dialog id="custom-challenge" aria-labelledby="custom-title">
- <header><h2 id="custom-title">Custom Challenge</h2><form method="dialog"><button class="icon-button" aria-label="Close"><i data-icon="close"></i></button></form></header>
- <form id="custom-time-form">
-  <label class="challenge-field">Minutes per side<input name="base" type="number" min="1" max="180" required value="5"></label>
-  <label class="challenge-field">Increment (seconds)<input name="increment" type="number" min="0" max="60" required value="0"></label>
-  <button class="btn start challenge-submit">Apply Time Control</button>
+<dialog id="panel" class="popup-card" aria-labelledby="panel-title">
+ <form method="dialog" class="popup-shell">
+  <header class="settings-header"><h2 id="panel-title"></h2><button class="icon-button" aria-label="Close"><i data-icon="close"></i></button></header>
+  <div class="settings-body"><p id="panel-copy"></p></div>
+  <footer class="settings-actions">
+   <button class="btn" id="reveal" type="button" hidden>Reveal solution</button>
+   <button class="btn start">Done</button>
+  </footer>
  </form>
 </dialog>
-<dialog id="board-settings" aria-labelledby="settings-title">
- <form id="settings-form">
+<dialog id="custom-challenge" class="popup-card" aria-labelledby="custom-title">
+ <form id="custom-time-form" class="popup-shell">
+  <header class="settings-header"><h2 id="custom-title">Custom Challenge</h2><button type="button" class="icon-button" data-cancel-custom aria-label="Close"><i data-icon="close"></i></button></header>
+  <div class="settings-body">
+   <label class="challenge-field">Minutes per side<input name="base" type="number" min="1" max="180" required value="5"></label>
+   <label class="challenge-field">Increment (seconds)<input name="increment" type="number" min="0" max="60" required value="0"></label>
+  </div>
+  <footer class="settings-actions"><button type="button" class="btn" data-cancel-custom>Cancel</button><button class="btn start">Apply Time Control</button></footer>
+ </form>
+</dialog>
+<dialog id="board-settings" class="popup-card" aria-labelledby="settings-title">
+ <form id="settings-form" class="popup-shell">
   <header class="settings-header">
    <h2 id="settings-title">Settings</h2>
    <button type="button" class="icon-button" data-cancel-settings aria-label="Close settings"><i data-icon="close"></i></button>
@@ -456,6 +524,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <script>
 const paths = {
+ back:'<path d="M20 12H4m6-6-6 6 6 6"/>',
  plus:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-4-4v8"/>',
  boards:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
  dumbbell:'<path d="M6.5 6.5 17.5 17.5M5 5l3-3a1 1 0 0 1 1.5 0l3 3a1 1 0 0 1 0 1.5l-6 6a1 1 0 0 1-1.5 0l-3-3a1 1 0 0 1 0-1.5zM11.5 17.5l6-6a1 1 0 0 1 1.5 0l3 3a1 1 0 0 1 0 1.5l-6 6a1 1 0 0 1-1.5 0l-3-3a1 1 0 0 1 0-1.5z"/>',
@@ -539,7 +608,9 @@ const timeButtons = [...document.querySelectorAll('[data-minutes]')]
 const clocks = document.querySelectorAll('.online-clock')
 function updateTime() {
  const base = onlineTime.value.split('+')[0]
- for (const clock of clocks) clock.textContent = base + ':00'
+ const friendTime = document.querySelector('#friend-challenge select[name=time]')
+ const boardTime = location.hash === '#online-friend' && !friendTime.form.hidden && friendTime.value ? friendTime.value : base
+ for (const clock of clocks) clock.textContent = boardTime + ':00'
  for (const button of timeButtons) button.setAttribute('aria-pressed', String(button.dataset.minutes === onlineTime.value))
 }
 onlineTime.addEventListener('change', updateTime)
@@ -579,11 +650,15 @@ function wireTabs(tablist, onSelect) {
 const resetOnlineTab = wireTabs(document.querySelector('.online-panel .online-tabs'))
 document.querySelector('[data-new-game]').addEventListener('click', resetOnlineTab)
 function updateView() {
- const isOnline = location.hash === '#online'
+ const isFriend = location.hash === '#online-friend'
+ const isOnline = location.hash === '#online' || isFriend
  onlineView.hidden = !isOnline
  dashboard.hidden = isOnline
- document.title = isOnline ? 'Boardwise · Play Online' : 'Boardwise · Play'
- const current = location.hash || '#play'
+ document.querySelector('#online-regular').hidden = isFriend
+ document.querySelector('#friend-view').hidden = !isFriend
+ document.title = isFriend ? 'Boardwise · Play a Friend' : isOnline ? 'Boardwise · Play Online' : 'Boardwise · Play'
+ const current = isFriend ? '#online' : location.hash || '#play'
+ updateTime()
  for (const link of document.querySelectorAll('.navigation a')) {
   if (link.hash === current) link.setAttribute('aria-current', 'page')
   else link.removeAttribute('aria-current')
@@ -673,6 +748,7 @@ applySettings()
 
 const challenge = document.querySelector('#custom-challenge')
 const challengeForm = document.querySelector('#custom-time-form')
+document.querySelectorAll('[data-cancel-custom]').forEach(button => button.addEventListener('click', () => challenge.close()))
 document.querySelector('#open-challenge').addEventListener('click', () => {
  const [base, increment = '0'] = onlineTime.value.split('+')
  challengeForm.elements.base.value = base
@@ -719,13 +795,130 @@ for (const row of playerRows) {
  addOnlineEntry(document.querySelector('#online-game-list'), row, false)
  addOnlineEntry(document.querySelector('#online-player-list'), row, true)
 }
+const friendSearch = document.querySelector('#friend-search')
+const friendList = document.querySelector('#friend-list')
+const friendPicker = document.querySelector('#friend-picker')
+const friendForm = document.querySelector('#friend-challenge')
+const friendHeading = document.querySelector('#friend-heading')
+const friendBack = document.querySelector('#friend-back')
+const friendExit = document.querySelector('#friend-exit')
+const codeToggle = document.querySelector('#challenge-code-toggle')
+const codeOutput = document.querySelector('#friend-code')
+const friendFeedback = document.querySelector('#friend-feedback')
+const friends = playerRows.map(row => row.dataset)
+const friendTimes = { bullet: [1, 2], blitz: [3, 5], rapid: [10, 15, 30] }
+let selectedFriend
+
+function hideChallengeSummary() {
+ codeToggle.setAttribute('aria-pressed', 'false')
+ codeOutput.hidden = true
+ codeOutput.textContent = ''
+ friendFeedback.hidden = true
+}
+
+function setFriendTimes(preferred) {
+ const speed = friendForm.elements.speed
+ const time = friendForm.elements.time
+ const category = speed.selectedOptions[0].textContent
+ time.replaceChildren(...friendTimes[speed.value].map(minutes => new Option(category + ' · ' + minutes + ' min', minutes)))
+ if ([...time.options].some(option => option.value === preferred)) time.value = preferred
+ updateTime()
+}
+
+function showFriendPicker() {
+ selectedFriend = undefined
+ friendHeading.textContent = 'Play a Friend'
+ friendExit.hidden = false
+ friendBack.hidden = true
+ friendPicker.hidden = false
+ friendForm.hidden = true
+ hideChallengeSummary()
+ updateTime()
+}
+
+function chooseFriend(friend) {
+ selectedFriend = friend
+ friendHeading.textContent = 'Play vs'
+ document.querySelector('#friend-avatar').textContent = friend.player[0].toUpperCase()
+ document.querySelector('#friend-name').textContent = friend.player
+ document.querySelector('#friend-rating').textContent = '(' + friend.rating + ')'
+ friendExit.hidden = true
+ friendBack.hidden = false
+ friendPicker.hidden = true
+ friendForm.hidden = false
+ const minutes = onlineTime.value.split('+')[0]
+ const category = Object.keys(friendTimes).find(speed => friendTimes[speed].includes(Number(minutes)))
+ friendForm.elements.speed.value = category ?? 'blitz'
+ setFriendTimes(minutes)
+ hideChallengeSummary()
+ friendHeading.focus()
+}
+
+function renderFriends() {
+ const query = friendSearch.value.trim().toLowerCase()
+ const matches = friends.filter(friend => friend.player.toLowerCase().includes(query))
+ friendList.replaceChildren()
+ if (!matches.length) friendList.textContent = 'No matching friends'
+ for (const friend of matches) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'btn friend-list-item'
+  const avatar = document.createElement('span')
+  avatar.className = 'friend-avatar'
+  avatar.textContent = friend.player[0].toUpperCase()
+  avatar.setAttribute('aria-hidden', 'true')
+  const rating = document.createElement('span')
+  rating.className = 'rating'
+  rating.textContent = '(' + friend.rating + ')'
+  button.append(avatar, friend.player, rating)
+  button.addEventListener('click', () => chooseFriend(friend))
+  friendList.append(button)
+ }
+}
+
+friendSearch.addEventListener('input', renderFriends)
+friendBack.addEventListener('click', () => {
+ showFriendPicker()
+ friendSearch.focus()
+})
+for (const link of document.querySelectorAll('a[href="#online-friend"]')) {
+ link.addEventListener('click', () => {
+  friendSearch.value = ''
+  renderFriends()
+  showFriendPicker()
+ })
+}
+friendForm.addEventListener('change', event => {
+ if (event.target === friendForm.elements.speed) setFriendTimes()
+ else updateTime()
+ hideChallengeSummary()
+})
+friendForm.addEventListener('submit', event => {
+ event.preventDefault()
+ if (!selectedFriend) return
+ const { time, color, rated } = friendForm.elements
+ const format = (rated.checked ? 'Rated' : 'Casual') + ' · ' + time.selectedOptions[0].textContent + ' · ' + color.value
+ friendFeedback.textContent = 'Preview for ' + selectedFriend.player + ': ' + format + '. Live invites are unavailable.'
+ friendFeedback.hidden = false
+})
+codeToggle.addEventListener('click', () => {
+ const visible = codeOutput.hidden
+ codeOutput.hidden = !visible
+ codeToggle.setAttribute('aria-pressed', String(visible))
+ if (visible && !codeOutput.textContent) {
+  const bytes = crypto.getRandomValues(new Uint8Array(3))
+  const code = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('').toUpperCase()
+  codeOutput.textContent = 'Preview code: ' + code
+ }
+})
+renderFriends()
+
 const panel = document.querySelector('#panel')
 const copy = document.querySelector('#panel-copy')
 const reveal = document.querySelector('#reveal')
 const panels = {
  train: () => ['Train', 'Training preview'],
  'match-preview': () => ['Start Game', onlineTime.selectedOptions[0].textContent + ' selected. Live matchmaking is unavailable in this preview.'],
- friend: () => ['Play a Friend', 'This screen previews the friend invite entry point.'],
  stats: () => ['Stats', 'The sample history includes one win, one draw, and one loss.'],
  profile: () => ['Guest Player', 'This is a placeholder profile for the dashboard.'],
  messages: () => ['Messages', 'There are no messages in this preview.'],
@@ -742,6 +935,7 @@ document.addEventListener('click', event => {
  document.querySelector('#panel-title').textContent = title
  copy.textContent = description
  reveal.hidden = button.dataset.open !== 'puzzle'
+ panel.querySelector('footer .start').textContent = reveal.hidden ? 'Done' : 'Close'
  if (button.dataset.open === 'player' && button.closest('#search-results')) {
   search.value = ''
   search.focus()
