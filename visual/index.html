@@ -146,6 +146,8 @@ dialog .btn{margin-top:14px}
 .online-board.mini-board{width:100%}
 .online-board .tile{position:relative}
 .online-board .tile img{width:89%;height:89%}
+.mini-board .tile img[data-cburnett="p"]{width:72%;height:72%}
+.mini-board .tile img[data-cburnett="r"]{width:77%;height:77%}
 .square-coordinate{position:absolute;pointer-events:none;color:#4d4946;font-size:clamp(8px,1.1vw,13px);font-weight:400;line-height:1}
 .dark .square-coordinate{color:#fff5e8}
 .square-rank{top:4px;left:4px}.square-file{bottom:3px;right:4px}
@@ -649,6 +651,7 @@ function renderBoard(board, { flipped = false, coordinates = false, symbols = fa
     const image = document.createElement('img')
     image.src = pieces[(white ? 'w' : 'b') + piece.toLowerCase()]
     image.alt = ''
+    image.dataset.cburnett = piece.toLowerCase()
     cell.append(image)
    }
   }

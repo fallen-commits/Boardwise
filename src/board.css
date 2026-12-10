@@ -24,6 +24,9 @@
 .rank { left: 5px; top: 5px; }
 .file { right: 5px; bottom: 4px; }
 .piece { width: 84%; height: 84%; object-fit: contain; pointer-events: none; user-select: none; display: block; }
+/* Optically balance the taller Cburnett artwork inside each square. */
+.chessboard img[data-cburnett="p"] { width: 72%; height: 72%; }
+.chessboard img[data-cburnett="r"] { width: 77%; height: 77%; }
 .piece-symbol { display: grid; place-items: center; line-height: 1; font: clamp(1.4rem, 6vw, 3.2rem)/1 system-ui; font-variant-emoji: text; color: #171a18; }
 .piece-symbol--pawn { font-family: system-ui, "Segoe UI Symbol", "Apple Symbols", "DejaVu Sans", sans-serif; }
 .target-dot, .target-ring { position: absolute; pointer-events: none; border-radius: 50%; }
