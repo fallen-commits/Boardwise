@@ -198,9 +198,10 @@ dialog .btn{margin-top:14px}
 .settings-preview .piece-symbol{font-size:clamp(17px,8vw,37px)}
 .dashboard-bar .profile{margin-left:auto}
 .online-regular{display:flex;flex:1;min-width:0;flex-direction:column}
-.train-tabs{grid-template-columns:minmax(0,1fr)}
+.train-title{padding:10px 12px 1px;font-size:21px;line-height:1.05}
+.train-body{padding-top:9px}
 .train-engine{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:var(--paper);border-radius:6px}
-.train-engine h2{font-size:16px}
+.train-engine h3{font-size:16px}
 .train-engine .icon{width:21px;height:21px;color:var(--lime)}
 .online-view[data-train] .online-player .icon-button{margin-left:auto}
 .train-body{display:flex;flex:1;flex-direction:column}
@@ -475,12 +476,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
      </form>
     </section>
-    <section class="online-regular" id="train-view" aria-label="Training controls" hidden>
-     <div class="online-tabs train-tabs" role="tablist" aria-label="Training">
-      <button type="button" class="online-tab" id="tab-train" role="tab" aria-selected="true" aria-controls="train-engine">Train</button>
-     </div>
-     <div class="online-panel-body train-body" id="train-engine" role="tabpanel" aria-labelledby="tab-train">
-      <div class="train-engine"><h2>Stockfish</h2><i data-icon="fish"></i></div>
+    <section class="online-regular" id="train-view" aria-labelledby="train-title" hidden>
+     <h2 class="train-title" id="train-title">Train</h2>
+     <div class="online-panel-body train-body" id="train-engine">
+      <div class="train-engine"><h3>Stockfish</h3><i data-icon="fish"></i></div>
       <button type="button" class="train-levels-toggle" id="train-levels-toggle" aria-expanded="true" aria-controls="train-levels"><span>Hide Levels</span><i data-icon="chevron"></i></button>
       <fieldset class="train-levels" id="train-levels" aria-label="Stockfish levels"></fieldset>
       <button type="button" class="btn start" data-open="training-preview">Play</button>
