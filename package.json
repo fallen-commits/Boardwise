@@ -1,0 +1,29 @@
+{
+  "name": "boardwise-board",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "directories": {
+    "test": "tests"
+  },
+  "scripts": {
+    "test": "node --test tests/core.test.js",
+    "dev": "vite",
+    "build": "vite build",
+    "test:browser": "playwright test"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "module",
+  "dependencies": {
+    "chess.js": "^1.4.0",
+    "lucide-react": "^1.89.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2",
+    "vite": "^8.4.2"
+  }
+}
