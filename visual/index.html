@@ -10,6 +10,8 @@
  color-scheme:dark;--ink:#fff;--muted:#bababa;--paper:#262526;
  --sidebar:#1c1b1d;
  --lime:#f0debf;--radius:11px;--nav-width:218px;
+ --shadow-soft:0 1px 3px rgb(12 9 12 / 15%);--shadow-raised:0 2px 5px rgb(12 9 12 / 20%);
+ --shadow-float:0 4px 12px rgb(12 9 12 / 24%);
  font-family:Montserrat,system-ui,sans-serif;font-size:15px;
 }
 *{box-sizing:border-box}
@@ -57,7 +59,7 @@ main{margin-left:var(--nav-width);padding:17px clamp(19px,3vw,47px) 36px}
 .connection-dot{width:8px;height:8px;border-radius:40%;background:#a5c29b;flex:none}
 .connection[data-offline] .connection-dot{background:#c8ad8d}
 .cards{display:grid;grid-template-columns:1.14fr repeat(3,minmax(0,1fr));gap:11px;align-items:stretch}
-.play-card,.feature,.history{border-radius:var(--radius);box-shadow:0 2px 5px rgb(14 11 14 / 16%)}
+.play-card,.feature,.history{border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .play-card,.feature{min-width:0;overflow:hidden}
 .play-card{background:var(--sidebar);color:var(--ink);padding:14px;display:flex;flex-direction:column}
 h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
@@ -73,7 +75,7 @@ h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
 .btn,.time{
  --button-base:var(--paper);--button-hover:#333033;--button-pressed:#212022;--button-rim:#544e54;
  border:0;color:var(--ink);background-color:var(--button-base);
- box-shadow:inset 0 1px var(--button-rim),0 1px 2px #120e1250;
+ box-shadow:inset 0 1px var(--button-rim),var(--shadow-soft);
  transition:background-color 150ms,box-shadow 150ms,transform 150ms
 }
 .btn:hover,.time:hover{background-color:var(--button-hover)}
@@ -122,7 +124,7 @@ td:last-child,th:last-child{padding-right:15px;text-align:right}
 .pill{display:inline-block;border-radius:4px;padding:2px 6px;font-size:12px;font-weight:800;background:#414039;color:var(--ink)}
 .pill.loss{background:#483438;color:var(--ink)}.pill.draw{background:#464044;color:var(--ink)}
 .history .btn{display:inline-flex;min-height:30px;padding:3px 8px}
-dialog{max-width:min(430px,calc(100vw - 30px));border:0;border-radius:var(--radius);background:var(--sidebar);color:var(--ink);padding:17px;box-shadow:0 16px 45px #100c0d80}
+dialog{max-width:min(430px,calc(100vw - 30px));border:0;border-radius:var(--radius);background:var(--sidebar);color:var(--ink);padding:17px;box-shadow:var(--shadow-float)}
 dialog::backdrop{background:#141015a6}
 dialog header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:8px}
 dialog .icon-button:hover{background:#464045}
@@ -132,7 +134,7 @@ dialog .btn{margin-top:14px}
 @media(max-width:920px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-visual{flex:1}.feature-copy{flex:0}}
 @media(max-width:660px){:root{--nav-width:57px}.sidebar{padding:16px 6px 8px}.brand{margin:0 auto 16px}.brand-word,.nav-item span:not(.icon),.search input::placeholder{font-size:0}.brand-word{display:none}.navigation{gap:2px}.nav-item{padding:8px;justify-content:center;min-height:37px;position:relative}.nav-item .icon{width:20px;height:20px}.nav-item>span:not(.icon){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.search{padding-inline:5px;gap:2px}.search .icon{width:15px;height:15px}.search input{font-size:12px}.search-results{min-width:0}.search-results .nav-item{justify-content:start}.profile{padding:3px 4px}.profile .avatar{width:30px;height:30px}.utility{display:grid;justify-content:center;padding-inline:0}.utility .icon-button{height:31px}.utility .icon{width:18px;height:18px}.sidebar-bottom{padding-top:12px}main{padding:18px 11px}.dashboard-bar{margin-bottom:10px}.profile strong{font-size:12px}.cards{gap:9px}.play-card{padding:10px}.feature-visual{padding:7px}.feature-copy{padding:8px}.feature h3{font-size:14px}.history{margin-top:13px}.history-head{padding:10px}}
 @media(max-width:660px){
- .sidebar:has(.search:focus-within),.sidebar:has(.search-results:not(:empty)){width:190px;padding-inline:12px;box-shadow:8px 0 22px #14101554}
+ .sidebar:has(.search:focus-within),.sidebar:has(.search-results:not(:empty)){width:190px;padding-inline:12px;box-shadow:var(--shadow-float)}
  .sidebar:has(.search:focus-within) .search input::placeholder,.sidebar:has(.search-results:not(:empty)) .search input::placeholder{font-size:12px}
 }
 @media(max-width:410px){.cards{grid-template-columns:1fr}.feature-visual{padding:11px}.feature-copy{padding:10px}}
@@ -250,7 +252,7 @@ dialog .btn{margin-top:14px}
 .visual-game{
  --radius-sm:4px;--space-1:4px;--space-2:8px;--layer-focus:3;--layer-overlay:5;
  --weight-bold:700;--weight-medium:400;--mono:system-ui;--feedback:150ms;--move-duration:145ms;
- --shadow:0 4px 12px #12101466
+ --shadow:var(--shadow-float)
 }
 .visual-game .local-chessboard{width:100%;margin:0}
 .visual-game .board-status{font-size:13px;color:var(--muted)}
@@ -283,7 +285,7 @@ dialog .btn{margin-top:14px}
 .local-game-decision{
  position:absolute;z-index:2;inset-block-end:calc(100% + 6px);inset-inline-start:0;
  width:max-content;max-width:100%;display:grid;gap:5px;padding:6px;
- background:var(--paper);border-radius:6px;box-shadow:0 3px 10px #100d1166;
+ background:var(--paper);border-radius:6px;box-shadow:var(--shadow-float);
  color:var(--ink);font-size:12px;line-height:1.4
 }
 .local-game-decision[data-request=draw]{inset-inline-start:auto;inset-inline-end:0}
@@ -294,6 +296,12 @@ dialog .btn{margin-top:14px}
  --button-base:#8f453e;--button-hover:#a35349;--button-pressed:#763732;--button-rim:#b76d62
 }
 .local-game-controls .btn:disabled,.popup-card .btn:disabled{opacity:.45;cursor:default;transform:none}
+.sidebar,.online-panel,.mini-board,.visual-game .chessboard{box-shadow:var(--shadow-raised)}
+.search,.avatar,.friend-avatar,.online-clock,.history-head select,.online-select,
+.challenge-field input,.settings-switch,.online-entry,.train-engine,.train-level-option,
+.friend-side span,.friend-code,.pill,.nav-item[aria-current="page"],.online-tab[aria-selected=true]{
+ box-shadow:var(--shadow-soft)
+}
 </style>
 <!-- Montserrat font license
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
