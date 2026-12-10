@@ -1,0 +1,254 @@
+import argon2 from 'argon2'
+import { createHash, randomBytes, randomUUID } from 'node:crypto'
+import { connectDatabase, queryDatabase } from './db.js'
+import { validateLogin, validateRegistration } from './validation.js'
+
+const COOKIE_NAME = 'boardwise_session'
+const SESSION_SECONDS = 30 * 24 * 60 * 60
+const MAX_BODY_BYTES = 16 * 1024
+const rateLimits = new Map()
+
+function sendJson(response, status, payload) {
+  response.statusCode = status
+  response.setHeader('Content-Type', 'application/json; charset=utf-8')
+  response.setHeader('Cache-Control', 'no-store')
+  response.end(JSON.stringify(payload))
+}
+
+function httpError(status, code, message) {
+  const error = new Error(message)
+  error.status = status
+  error.code = code
+  return error
+}
+
+async function readJson(request) {
+  if (!String(request.headers['content-type'] || '').toLowerCase().includes('application/json')) {
+    throw httpError(415, 'json_required', 'This request must use JSON.')
+  }
+
+  let size = 0
+  const chunks = []
+  for await (const chunk of request) {
+    size += chunk.length
+    if (size > MAX_BODY_BYTES) throw httpError(413, 'body_too_large', 'That request is too large.')
+    chunks.push(chunk)
+  }
+
+  try {
+    return JSON.parse(Buffer.concat(chunks).toString('utf8'))
+  } catch {
+    throw httpError(400, 'invalid_json', 'The request could not be read.')
+  }
+}
+
+function readCookie(request, name) {
+  for (const part of (request.headers.cookie || '').split(';')) {
+    const value = part.trim()
+    if (value.startsWith(name + '=')) return value.slice(name.length + 1)
+  }
+  return ''
+}
+
+function setSessionCookie(response, token, maxAge = SESSION_SECONDS) {
+  const attributes = [
+    COOKIE_NAME + '=' + token,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    'Max-Age=' + maxAge,
+  ]
+  if (process.env.NODE_ENV === 'production') attributes.push('Secure')
+  response.setHeader('Set-Cookie', attributes.join('; '))
+}
+
+function hashToken(token) {
+  return createHash('sha256').update(token).digest('hex')
+}
+
+function checkRateLimit(request, key, maximum, windowMs) {
+  const address = request.headers['cf-connecting-ip'] || request.socket.remoteAddress || 'unknown'
+  const bucketKey = key + ':' + address
+  const now = Date.now()
+  const current = rateLimits.get(bucketKey)
+
+  if (!current || now >= current.resetAt) {
+    rateLimits.set(bucketKey, { count: 1, resetAt: now + windowMs })
+    return 0
+  }
+
+  current.count += 1
+  if (current.count > maximum) return Math.max(1, Math.ceil((current.resetAt - now) / 1000))
+
+  if (rateLimits.size > 5000) {
+    for (const [keyToClean, entry] of rateLimits) {
+      if (now >= entry.resetAt) rateLimits.delete(keyToClean)
+    }
+  }
+  return 0
+}
+
+function requireBrowserRequest(request) {
+  if (request.headers['x-boardwise-request'] !== '1') {
+    throw httpError(403, 'invalid_request', 'This request was not accepted.')
+  }
+}
+
+function publicUser(row) {
+  return { id: row.id, username: row.username, createdAt: row.created_at }
+}
+
+async function createSession(client, userId) {
+  const token = randomBytes(32).toString('base64url')
+  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000)
+  await client.query(
+    'INSERT INTO user_sessions (id, user_id, token_hash, expires_at) VALUES ($1, $2, $3, $4)',
+    [randomUUID(), userId, hashToken(token), expiresAt],
+  )
+  return token
+}
+
+async function register(request, response) {
+  const retryAfter = checkRateLimit(request, 'register', 8, 15 * 60 * 1000)
+  if (retryAfter) {
+    response.setHeader('Retry-After', String(retryAfter))
+    return sendJson(response, 429, { error: 'rate_limited', message: 'Too many sign-up attempts. Try again later.' })
+  }
+
+  requireBrowserRequest(request)
+  const checked = validateRegistration(await readJson(request))
+  if (!checked.ok) return sendJson(response, 400, checked.error)
+
+  const account = checked.value
+  const passwordHash = await argon2.hash(account.password, { type: argon2.argon2id })
+  const client = await connectDatabase()
+
+  try {
+    await client.query('BEGIN')
+    const result = await client.query(
+      'INSERT INTO users (id, username, username_normalized, email, email_normalized, password_hash) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, username, created_at',
+      [randomUUID(), account.username, account.usernameNormalized, account.email, account.emailNormalized, passwordHash],
+    )
+    const user = result.rows[0]
+    const token = await createSession(client, user.id)
+    await client.query('COMMIT')
+    setSessionCookie(response, token)
+    return sendJson(response, 201, { user: publicUser(user) })
+  } catch (error) {
+    await client.query('ROLLBACK').catch(() => {})
+    if (error.code === '23505') {
+      return sendJson(response, 409, { error: 'account_exists', message: 'That username or email is already in use.' })
+    }
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+async function login(request, response) {
+  const retryAfter = checkRateLimit(request, 'login', 12, 15 * 60 * 1000)
+  if (retryAfter) {
+    response.setHeader('Retry-After', String(retryAfter))
+    return sendJson(response, 429, { error: 'rate_limited', message: 'Too many login attempts. Try again later.' })
+  }
+
+  requireBrowserRequest(request)
+  const checked = validateLogin(await readJson(request))
+  if (!checked.ok) return sendJson(response, 400, checked.error)
+
+  const credentials = checked.value
+  const found = await queryDatabase(
+    'SELECT id, username, password_hash, created_at FROM users WHERE username_normalized = $1 OR email_normalized = $1 LIMIT 1',
+    [credentials.identifier],
+  )
+  const user = found.rows[0]
+
+  if (!user || !(await argon2.verify(user.password_hash, credentials.password))) {
+    return sendJson(response, 401, {
+      error: 'invalid_credentials',
+      message: 'The username/email or password was incorrect.',
+    })
+  }
+
+  const client = await connectDatabase()
+  let token
+  try {
+    token = await createSession(client, user.id)
+  } finally {
+    client.release()
+  }
+
+  setSessionCookie(response, token)
+  return sendJson(response, 200, { user: publicUser(user) })
+}
+
+async function currentUser(request, response) {
+  const token = readCookie(request, COOKIE_NAME)
+  if (!token) return sendJson(response, 401, { error: 'not_authenticated', message: 'You are not signed in.' })
+
+  const found = await queryDatabase(
+    'SELECT u.id, u.username, u.created_at FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
+    [hashToken(token)],
+  )
+
+  if (!found.rows.length) {
+    setSessionCookie(response, '', 0)
+    return sendJson(response, 401, { error: 'not_authenticated', message: 'Your session has expired.' })
+  }
+
+  return sendJson(response, 200, { user: publicUser(found.rows[0]) })
+}
+
+async function logout(request, response) {
+  requireBrowserRequest(request)
+  const token = readCookie(request, COOKIE_NAME)
+  if (token) {
+    await queryDatabase('DELETE FROM user_sessions WHERE token_hash = $1', [hashToken(token)])
+  }
+  setSessionCookie(response, '', 0)
+  return sendJson(response, 200, { ok: true })
+}
+
+function handleFailure(error, response) {
+  const code = error?.code
+  const unavailable = [
+    'BOARDWISE_DB_CONFIG', 'ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH',
+    '28P01', '3D000', '42P01',
+  ].includes(code) || (typeof code === 'string' && code.startsWith('08'))
+
+  if (unavailable) {
+    const message = code === '42P01'
+      ? 'The account database has not been initialized. Run npm run migrate.'
+      : 'The account database is not ready. Check DATABASE_URL and PostgreSQL.'
+    return sendJson(response, 503, { error: 'database_unavailable', message })
+  }
+
+  console.error('Boardwise API request failed:', error?.message || 'Unknown error')
+  return sendJson(response, 500, { error: 'server_error', message: 'Something went wrong. Please try again.' })
+}
+
+async function handle(request, response) {
+  response.setHeader('X-Content-Type-Options', 'nosniff')
+  response.setHeader('Referrer-Policy', 'same-origin')
+  response.setHeader('Cache-Control', 'no-store')
+
+  const route = new URL(request.url || '/', 'http://localhost').pathname
+  const method = request.method || 'GET'
+
+  try {
+    if (route === '/api/health' && method === 'GET') return sendJson(response, 200, { ok: true })
+    if (route === '/api/me' && method === 'GET') return await currentUser(request, response)
+    if (route === '/api/auth/register' && method === 'POST') return await register(request, response)
+    if (route === '/api/auth/login' && method === 'POST') return await login(request, response)
+    if (route === '/api/auth/logout' && method === 'POST') return await logout(request, response)
+    return sendJson(response, 404, { error: 'not_found', message: 'That API route does not exist.' })
+  } catch (error) {
+    if (error.status) return sendJson(response, error.status, { error: error.code, message: error.message })
+    return handleFailure(error, response)
+  }
+}
+
+export function authApi(request, response, next = () => {}) {
+  if (!request.url || !request.url.startsWith('/api/')) return next()
+  void handle(request, response)
+}
