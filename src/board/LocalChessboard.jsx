@@ -29,7 +29,7 @@ export function LocalChessboard({ initialFen }) {
   return <PlayablePosition chess={chess} last={last} finished={chess.isGameOver()} onMove={play} />
 }
 
-export function PlayablePosition({ chess, last, finished, onMove, status, appearance = {} }) {
+export function PlayablePosition({ chess, last, finished, onMove, status, showTurn = true, appearance = {} }) {
   const [promotion, setPromotion] = useState(null)
   const pieces = Object.fromEntries(chess.board().flat().filter(Boolean).map(piece => [piece.square, piece]))
   const legal = {}
@@ -50,8 +50,13 @@ export function PlayablePosition({ chess, last, finished, onMove, status, appear
     else if (destination) onMove({ from, to })
   }
 
+  const defaultStatus = positionStatus(chess)
+  const visibleStatus = status ?? (showTurn || finished ? defaultStatus : check ? 'Check' : '')
+
   return <section className="local-chessboard" aria-label="Local chess game">
-    <p className="board-status" role="status">{status ?? positionStatus(chess)}</p>
+    <p className={visibleStatus ? 'board-status' : 'board-status board-status--visually-hidden'} role="status">
+      {visibleStatus || defaultStatus}
+    </p>
     <Chessboard {...appearance} positionKey={chess.fen()} pieces={pieces} legal={legal}
       allowed={!finished && !promotion} onIntent={moveIntent} last={last ? [last.from, last.to] : []} check={check}>
       {promotion && !finished && <Promotion square={promotion.to} color={turn}

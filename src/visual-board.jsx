@@ -80,7 +80,7 @@ function VisualGame({ appearance }) {
 
   return <>
     <PlayablePosition chess={shownPosition} last={history[cursor - 1]} finished={reviewing || Boolean(result)}
-      onMove={game.move} appearance={appearance}
+      onMove={game.move} appearance={appearance} showTurn={false}
       status={reviewing ? (cursor === 0 ? 'Starting Position' : 'Reviewing · ' + history[cursor - 1].san) : status || undefined} />
     {createPortal(<LiveGamePanel history={history} cursor={cursor} playing={playing}
       onNavigate={navigate} onToggleReplay={toggleReplay} game={game} />, movesPanel)}
