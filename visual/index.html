@@ -198,6 +198,10 @@ dialog .btn{margin-top:14px}
 .settings-preview .piece-symbol{font-size:clamp(17px,8vw,37px)}
 .dashboard-bar .profile{margin-left:auto}
 .online-regular{display:flex;flex:1;min-width:0;flex-direction:column}
+.train-tabs{grid-template-columns:minmax(0,1fr)}
+.train-engine{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:var(--paper);border-radius:6px}
+.train-engine h2{font-size:16px}
+.train-engine .icon{width:21px;height:21px;color:var(--lime)}
 .friend-view{display:flex;flex:1;flex-direction:column;min-width:0}
 .friend-header{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#181719}
 .friend-header h2{font-size:17px}
@@ -328,7 +332,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <a class="nav-item" href="#puzzles" title="Puzzles"><i data-icon="puzzle"></i><span>Puzzles</span></a>
   <a class="nav-item" href="#learn" title="Learn"><i data-icon="learn"></i><span>Learn</span></a>
   <a class="nav-item" href="#online" title="Play Online"><i data-icon="globe"></i><span>Play Online</span></a>
-  <button class="nav-item" data-open="train" title="Train"><i data-icon="dumbbell"></i><span>Train</span></button>
+  <a class="nav-item" href="#train" title="Train"><i data-icon="dumbbell"></i><span>Train</span></a>
   <button class="nav-item" data-open="stats" title="Stats"><i data-icon="chart"></i><span>Stats</span></button>
   <a class="nav-item" href="#history" title="Game History"><i data-icon="history"></i><span>Game History</span></a>
  </nav>
@@ -362,7 +366,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <a class="btn start" href="#online" data-new-game>Start Game <i data-icon="arrow"></i></a>
     <div class="modes">
      <a class="btn" href="#online">Play Online</a>
-     <button class="btn" data-open="train">Train</button>
+     <a class="btn" href="#train">Train</a>
      <a class="btn" href="#online-friend">Play a Friend</a>
     </div>
    </section>
@@ -457,6 +461,14 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
      </form>
     </section>
+    <section class="online-regular" id="train-view" aria-label="Training controls" hidden>
+     <div class="online-tabs train-tabs" role="tablist" aria-label="Training">
+      <button type="button" class="online-tab" id="tab-train" role="tab" aria-selected="true" aria-controls="train-engine">Train</button>
+     </div>
+     <div class="online-panel-body" id="train-engine" role="tabpanel" aria-labelledby="tab-train">
+      <div class="train-engine"><h2>Stockfish</h2><i data-icon="fish"></i></div>
+     </div>
+    </section>
    </section>
   </section>
  </div>
@@ -523,6 +535,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <script>
 const paths = {
+ fish:'<path d="M3 12c2.1-3.5 5.2-5.5 8.5-5.5 2.5 0 4.5 1.1 6.1 2.8L22 7v10l-4.4-2.3c-1.6 1.7-3.6 2.8-6.1 2.8C8.2 17.5 5.1 15.5 3 12Z"/><path d="M7.6 11h.1m3-4.4 1.8-3 3.2 3.9"/>',
  back:'<path d="M20 12H4m6-6-6 6 6 6"/>',
  plus:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-4-4v8"/>',
  boards:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/>',
@@ -676,19 +689,24 @@ const resetOnlineTab = wireTabs(document.querySelector('.online-panel .online-ta
 document.querySelector('[data-new-game]').addEventListener('click', resetOnlineTab)
 function updateView() {
  const isFriend = location.hash === '#online-friend'
- const isOnline = location.hash === '#online' || isFriend
- onlineView.hidden = !isOnline
- dashboard.hidden = isOnline
- document.querySelector('#online-regular').hidden = isFriend
+ const isTrain = location.hash === '#train'
+ const isOnline = location.hash === '#online'
+ const boardVisible = isOnline || isFriend || isTrain
+ const pageName = isTrain ? 'Train' : isFriend ? 'Play a Friend' : isOnline ? 'Play Online' : 'Play'
+ onlineView.hidden = !boardVisible
+ onlineView.setAttribute('aria-label', pageName)
+ dashboard.hidden = boardVisible
+ document.querySelector('#online-regular').hidden = !isOnline
  document.querySelector('#friend-view').hidden = !isFriend
- document.title = isFriend ? 'Boardwise · Play a Friend' : isOnline ? 'Boardwise · Play Online' : 'Boardwise · Play'
+ document.querySelector('#train-view').hidden = !isTrain
+ document.title = 'Boardwise · ' + pageName
  const current = isFriend ? '#online' : location.hash || '#play'
  updateTime()
  for (const link of document.querySelectorAll('.navigation a')) {
   if (link.hash === current) link.setAttribute('aria-current', 'page')
   else link.removeAttribute('aria-current')
  }
- if (isOnline) window.scrollTo(0, 0)
+ if (boardVisible) window.scrollTo(0, 0)
  else if (current !== '#play') document.getElementById(current.slice(1))?.scrollIntoView()
 }
 window.addEventListener('hashchange', updateView)
@@ -932,7 +950,6 @@ const panel = document.querySelector('#panel')
 const copy = document.querySelector('#panel-copy')
 const reveal = document.querySelector('#reveal')
 const panels = {
- train: () => ['Train', 'Training preview'],
  'match-preview': () => ['Start Game', onlineTime.selectedOptions[0].textContent + ' selected. Live matchmaking is unavailable in this preview.'],
  stats: () => ['Stats', 'The sample history includes one win, one draw, and one loss.'],
  profile: () => ['Guest Player', 'This is a placeholder profile for the dashboard.'],
