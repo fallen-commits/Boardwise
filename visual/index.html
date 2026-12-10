@@ -1207,7 +1207,7 @@ document.addEventListener('click', event => {
   search.focus()
   results.replaceChildren()
  }
- panel.toggleAttribute('data-tilt-card', ['messages', 'social'].includes(button.dataset.open))
+ panel.toggleAttribute('data-tilt-card', ['messages', 'social', 'stats'].includes(button.dataset.open))
  if (!panel.open) panel.showModal()
 })
 reveal.addEventListener('click', () => {
