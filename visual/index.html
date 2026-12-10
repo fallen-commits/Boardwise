@@ -34,7 +34,7 @@ h1,h2,h3,p{margin:0}
 .navigation{display:grid;gap:3px}
 .nav-item{width:100%;background:transparent;border:0;border-radius:6px;color:inherit;text-align:left;padding:8px 10px;display:flex;align-items:center;gap:11px;font-weight:680;min-height:38px}
 .nav-item .icon{color:#b9aca0}
-.nav-item:hover,.nav-item[aria-current=page]{background-color:#373438;color:var(--ink)}
+.nav-item:hover,.nav-item[aria-current=page]{background:#373438;color:var(--ink)}
 .nav-item[aria-current=page] .icon{color:var(--lime)}
 .sidebar-bottom{margin-top:auto;padding-top:18px}
 .search{display:flex;align-items:center;gap:7px;border-radius:6px;padding:0 8px;background:var(--sidebar);color:var(--ink)}
@@ -51,7 +51,7 @@ h1,h2,h3,p{margin:0}
 .profile strong{font-size:14px;color:var(--ink)}
 .utility{display:flex;justify-content:space-between;padding:4px 3px 0}
 .icon-button{width:38px;height:36px;display:grid;place-items:center;border:0;border-radius:5px;background:none;color:inherit}
-.icon-button:hover,.profile:hover{background-color:#373438}
+.icon-button:hover,.profile:hover{background:#373438}
 main{margin-left:var(--nav-width);padding:17px clamp(19px,3vw,47px) 36px}
 .workspace{max-width:1280px;margin-inline:auto}
 .dashboard-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
@@ -73,20 +73,25 @@ h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
  border-radius:6px;font-weight:790;font-size:13px;white-space:nowrap
 }
 .btn,.time{
- --button-base:var(--paper);--button-hover:#333033;--button-pressed:#212022;
+ --button-base:var(--paper);--button-hover:#333033;--button-pressed:#212022;--button-rim:#544e54;
  border:0;color:var(--ink);background-color:var(--button-base);
+ box-shadow:inset 0 1px var(--button-rim),var(--shadow-soft);
  transition:background-color 150ms,box-shadow 150ms,transform 150ms
 }
 .btn:hover,.time:hover{background-color:var(--button-hover)}
+.time[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--lime)}
 .btn:active,.time:active{
  background-color:var(--button-pressed);
+ box-shadow:inset 0 1px 2px #261b2145;
  transform:translateY(1px)
 }
 @media(prefers-reduced-motion:reduce){.btn,.time{transition:none}.btn:active,.time:active{transform:none}}
 .btn .icon{width:17px;height:17px}
 .start{
- --button-base:var(--lime);--button-hover:#fae9ca;--button-pressed:#dfc9a6;
+ --button-base:var(--lime);--button-hover:#fae9ca;--button-pressed:#dfc9a6;--button-rim:#ffefd3;
  color:#30251e;
+ background-image:linear-gradient(to bottom,rgb(255 255 255 / 5%),rgb(0 0 0 / 12%));
+ box-shadow:inset 0 1px rgb(255 255 255 / 24%),0 2px 3px rgb(0 0 0 / 24%);
  margin-top:7px;min-height:45px;font-size:15px
 }
 .modes{display:grid;gap:5px;margin-top:auto;padding-top:10px}
@@ -124,7 +129,7 @@ td:last-child,th:last-child{padding-right:15px;text-align:right}
 dialog{max-width:min(430px,calc(100vw - 30px));border:0;border-radius:var(--radius);background:var(--sidebar);color:var(--ink);padding:17px;box-shadow:var(--shadow-float)}
 dialog::backdrop{background:#141015a6}
 dialog header{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:8px}
-dialog .icon-button:hover{background-color:#464045}
+dialog .icon-button:hover{background:#464045}
 dialog p{color:var(--muted);line-height:1.6}
 dialog .btn{margin-top:14px}
 @media(max-width:1120px){:root{--nav-width:193px}main{padding-inline:23px}.cards{gap:9px}.play-card{padding:12px}.feature-copy{padding:9px}.feature-visual{padding:9px}.modes .btn{min-height:33px}.feature-visual{flex:1}.feature-copy{flex:0}}
@@ -155,7 +160,7 @@ dialog .btn{margin-top:14px}
 .online-panel{min-width:0;align-self:stretch;background:var(--sidebar);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden}
 .online-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:3px;background:#181719;padding:5px}
 .online-tab{min-width:0;display:grid;justify-items:center;gap:5px;align-content:center;min-height:57px;padding:5px 2px;border:0;border-radius:5px;background:transparent;color:var(--muted);font-size:12px;font-weight:730}
-.online-tab[aria-selected=true],.online-tab:hover{background-color:var(--paper);color:var(--ink)}
+.online-tab[aria-selected=true],.online-tab:hover{background:var(--paper);color:var(--ink)}
 .online-panel-body{display:grid;gap:9px;padding:16px}
 .online-panel-body .btn{width:100%;min-height:41px}
 .online-panel-body .start{margin-top:0;min-height:46px}
@@ -240,7 +245,7 @@ dialog .btn{margin-top:14px}
 .friend-side label{position:relative;cursor:pointer}
 .friend-side input{position:absolute;width:1px;height:1px;opacity:0}
 .friend-side span{display:grid;place-items:center;min-height:34px;border-radius:6px;background:var(--paper);font-size:13px;font-weight:700}
-.friend-side input:checked+span{box-shadow:inset 0 0 0 1.5px var(--lime)}
+.friend-side input:checked+span,#challenge-code-toggle[aria-pressed=true]{box-shadow:inset 0 0 0 1.5px var(--lime)}
 .friend-side input:focus-visible+span{outline:2px solid var(--lime);outline-offset:2px}
 .friend-actions{margin-top:auto;display:grid;gap:6px;padding-top:6px}
 .friend-actions .start{margin:0}
@@ -254,7 +259,7 @@ dialog .btn{margin-top:14px}
 .visual-game .local-chessboard{width:100%;margin:0}
 .visual-game .board-status{font-size:13px;color:var(--muted)}
 .visual-game .promotion{width:max-content;min-width:0;max-width:96%}
-.visual-game .promotion .button{display:grid;place-items:center;width:32px;height:34px;padding:2px;border:0;border-radius:4px;background-color:var(--sidebar);color:var(--ink)}
+.visual-game .promotion .button{display:grid;place-items:center;width:32px;height:34px;padding:2px;border:0;border-radius:4px;background:var(--sidebar);color:var(--ink)}
 .visual-game .promotion .piece{width:26px;height:26px}
 .visual-game .promotion .piece-symbol{color:var(--ink)}
 .mini-board .piece-symbol{font-variant-emoji:text}
@@ -265,8 +270,8 @@ dialog .btn{margin-top:14px}
 .local-game-moves{flex:1;min-height:116px;max-height:clamp(160px,calc(100vh - 290px),535px);overflow:auto;overscroll-behavior:contain}
 .local-position-row,.local-game-moves .button{border:0;color:var(--ink);background:transparent;border-radius:5px;cursor:pointer;text-align:left;font-size:13px}
 .local-position-row{width:100%;padding:9px 11px}
-.local-game-moves :is(.local-position-row,.button):hover{background-color:#39363a}
-.local-game-moves [aria-current=step]{background-color:#3c3530;color:var(--lime)}
+.local-game-moves :is(.local-position-row,.button):hover{background:#39363a}
+.local-game-moves [aria-current=step]{background:#3c3530;color:var(--lime)}
 .local-game-moves .move-table-head,.local-game-moves .move-row{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));align-items:center;gap:4px;padding:4px 9px}
 .local-game-moves .move-table-head{background:#262426;color:var(--muted);font-size:11px}
 .local-game-moves .move-row:nth-child(even){background:#262426}
@@ -290,13 +295,13 @@ dialog .btn{margin-top:14px}
 .local-game-decision[data-request=draw] .local-decision-actions{justify-content:flex-end}
 .local-decision-actions .btn{min-height:29px;margin:0;padding-inline:8px;font-size:11px}
 .local-decision-actions .resign-confirm{
- --button-base:#8f453e;--button-hover:#a35349;--button-pressed:#763732
+ --button-base:#8f453e;--button-hover:#a35349;--button-pressed:#763732;--button-rim:#b76d62
 }
 .local-game-controls .btn:disabled,.popup-card .btn:disabled{opacity:.45;cursor:default;transform:none}
 .sidebar,.online-panel,.mini-board,.visual-game .chessboard{box-shadow:var(--shadow-raised)}
 .search,.avatar,.friend-avatar,.online-clock,.history-head select,.online-select,
 .challenge-field input,.settings-switch,.online-entry,.train-engine,.train-level-option,
-.friend-side span,.friend-code,.pill{
+.friend-side span,.friend-code,.pill,.nav-item[aria-current="page"],.online-tab[aria-selected=true]{
  box-shadow:var(--shadow-soft)
 }
 
@@ -333,14 +338,6 @@ dialog .btn{margin-top:14px}
  .auth-tabs{margin-inline:12px}
 }
 
-:is(button:not(.square),a.btn,a.nav-item){
- --button-selection:inset 0 0 0 0 transparent;
- background-image:linear-gradient(to bottom,rgb(255 255 255 / 5%),rgb(0 0 0 / 12%));
- box-shadow:var(--button-selection),inset 0 1px rgb(255 255 255 / 24%),0 2px 3px rgb(0 0 0 / 24%);
-}
-:is(.time,#challenge-code-toggle)[aria-pressed=true]{
- --button-selection:inset 0 0 0 1.5px var(--lime);
-}
 </style>
 <!-- Montserrat font license
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
@@ -1404,3 +1401,4 @@ if (location.protocol !== 'file:') import('../src/visual-board.jsx')
 </script>
 </body>
 </html>
+
