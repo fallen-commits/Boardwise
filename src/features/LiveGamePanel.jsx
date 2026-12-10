@@ -16,10 +16,11 @@ function GameDecision({ request, turn, onClose, onConfirm }) {
         onClose()
       }
     }}>
-    <p>{resign ? `${player}, resign this game?` : `${player} requests a draw. ${other}, do you accept?`}</p>
+    {!resign && <p>{`${player} requests a draw. ${other}, do you accept?`}</p>}
     <div className="local-decision-actions">
       <button type="button" className="btn" autoFocus onClick={onClose}>{resign ? 'Cancel' : 'Decline'}</button>
-      <button type="button" className="btn start" onClick={onConfirm}>{resign ? 'Confirm Resign' : 'Accept Draw'}</button>
+      <button type="button" className={resign ? 'btn resign-confirm' : 'btn start'}
+        onClick={onConfirm}>{resign ? 'Confirm' : 'Accept Draw'}</button>
     </div>
   </div>
 }
@@ -77,9 +78,9 @@ export function LiveGamePanel({ history, cursor, playing, onNavigate, onToggleRe
             <Icon size={19} aria-hidden="true" />
           </button>)}
       </div>
-      {decision && <GameDecision key={decision} request={decision} turn={game.turn}
-        onClose={closeDecision} onConfirm={confirmDecision} />}
       <div className="local-game-actions">
+        {decision && <GameDecision key={decision} request={decision} turn={game.turn}
+          onClose={closeDecision} onConfirm={confirmDecision} />}
         <button type="button" className="btn" ref={resignButton}
           aria-expanded={decision === 'resign'} aria-controls={decision === 'resign' ? 'local-game-decision' : undefined}
           onClick={() => setRequest({ kind: 'resign', ply: end })} disabled={finished}>
