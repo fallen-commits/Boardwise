@@ -243,6 +243,19 @@ dialog .btn{margin-top:14px}
 .friend-actions .start{margin:0}
 .friend-code,.friend-feedback{display:block;font-size:12px;color:var(--muted);line-height:1.45}
 .friend-code{padding:5px 7px;background:var(--paper);border-radius:5px;font-variant-numeric:tabular-nums}
+.visual-game{
+ --radius-sm:4px;--space-1:4px;--space-2:8px;--layer-focus:3;--layer-overlay:5;
+ --weight-bold:700;--weight-medium:400;--mono:system-ui;--feedback:150ms;--move-duration:145ms;
+ --shadow:0 4px 12px #12101466
+}
+.visual-game .local-chessboard{width:100%;margin:0}
+.visual-game .board-status{font-size:13px;color:var(--muted)}
+.visual-game .promotion{width:max-content;min-width:0;max-width:96%}
+.visual-game .promotion .button{display:grid;place-items:center;width:32px;height:34px;padding:2px;border:0;border-radius:4px;background:var(--sidebar);color:var(--ink)}
+.visual-game .promotion .piece{width:26px;height:26px}
+.visual-game .promotion .piece-symbol{color:var(--ink)}
+.mini-board .piece-symbol{font-variant-emoji:text}
+.mini-board .piece-symbol.black-pawn{font-family:system-ui,"Segoe UI Symbol","Apple Symbols","DejaVu Sans",sans-serif}
 </style>
 <!-- Montserrat font license
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
@@ -421,8 +434,9 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <button type="button" class="icon-button" data-settings aria-label="Board settings" title="Board settings"><i data-icon="gear"></i></button>
     </div>
     <div class="mini-board online-board" data-position="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" role="img" aria-label="Chess starting position, White at the bottom"></div>
+    <div class="visual-game" id="visual-game" hidden></div>
     <div class="online-player guest">
-     <span class="avatar"><i data-icon="user"></i></span><strong>Guest Player</strong>
+     <span class="avatar"><i data-icon="user"></i></span><strong id="guest-label">Guest Player</strong>
      <output class="online-clock" aria-label="Your time">5:00</output>
     </div>
    </div>
@@ -665,7 +679,11 @@ function updateTime() {
  const base = onlineTime.value.split('+')[0]
  const friendTime = document.querySelector('#friend-challenge select[name=time]')
  const boardTime = location.hash === '#online-friend' && !friendTime.form.hidden && friendTime.value ? friendTime.value : base
- for (const clock of clocks) clock.textContent = boardTime + ':00'
+ const localActive = location.hash === '#online' && document.querySelector('#visual-game').dataset.active === 'true'
+ if (!localActive) clocks.forEach((clock, index) => {
+  clock.textContent = boardTime + ':00'
+  clock.setAttribute('aria-label', index === 0 ? 'Opponent time' : 'Your time')
+ })
  for (const button of timeButtons) button.setAttribute('aria-pressed', String(button.dataset.minutes === onlineTime.value))
 }
 onlineTime.addEventListener('change', updateTime)
@@ -703,7 +721,13 @@ function wireTabs(tablist, onSelect) {
  return () => selectTab(tabs[0])
 }
 const resetOnlineTab = wireTabs(document.querySelector('.online-panel .online-tabs'))
-document.querySelector('[data-new-game]').addEventListener('click', resetOnlineTab)
+document.querySelector('[data-new-game]').addEventListener('click', event => {
+ resetOnlineTab()
+ if (location.protocol === 'file:' || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+ const mount = document.querySelector('#visual-game')
+ mount.dataset.startRequested = 'true'
+ mount.dispatchEvent(new Event('local-game-request'))
+})
 const opponentLabel = document.querySelector('#opponent-label')
 const trainLevels = document.querySelector('#train-levels')
 const levelsToggle = document.querySelector('#train-levels-toggle')
@@ -735,7 +759,13 @@ function trainingRating() {
 }
 function updateOpponent() {
  const isTrain = location.hash === '#train'
- opponentLabel.textContent = isTrain ? 'Stockfish (' + trainingRating() + ')' : 'Opponent'
+ const mount = document.querySelector('#visual-game')
+ const localActive = location.hash === '#online' && mount.dataset.active === 'true'
+ const flipped = mount.dataset.flipped === 'true'
+ opponentLabel.textContent = isTrain ? 'Stockfish (' + trainingRating() + ')' : localActive ? (flipped ? 'White' : 'Black') : 'Opponent'
+ document.querySelector('#guest-label').textContent = localActive ? (flipped ? 'Black' : 'White') : 'Guest Player'
+ mount.hidden = !localActive
+ document.querySelector('.online-board').hidden = localActive
  for (const clock of clocks) clock.hidden = isTrain
  onlineView.toggleAttribute('data-train', isTrain)
 }
@@ -770,6 +800,7 @@ function updateView() {
  else if (current !== '#play') document.getElementById(current.slice(1))?.scrollIntoView()
 }
 window.addEventListener('hashchange', updateView)
+document.querySelector('#visual-game').addEventListener('local-game-started', updateView)
 updateView()
 
 const onlineBoard = document.querySelector('.online-board')
@@ -807,6 +838,12 @@ function drawConfiguredBoard(board, config, { rows = 8, highlight = true } = {})
 }
 function applySettings() {
  drawConfiguredBoard(onlineBoard, settings)
+ const mount = document.querySelector('#visual-game')
+ mount.dataset.flipped = settings.flipped
+ mount.dataset.coordinates = settings.coordinates
+ mount.dataset.pieces = settings.pieces
+ mount.dispatchEvent(new Event('board-appearance'))
+ updateOpponent()
  onlineBoard.setAttribute('aria-label', 'Chess starting position, ' + (settings.flipped ? 'Black' : 'White') + ' at the bottom')
  for (const board of dashboardBoards) {
   drawConfiguredBoard(board, settings, { highlight: !board.closest('.review') || settings.reviewHighlight })
@@ -1072,6 +1109,9 @@ search.addEventListener('input', () => {
 search.addEventListener('keydown', event => {
  if (event.key === 'Escape') { search.value = ''; results.replaceChildren() }
 })
+</script>
+<script type="module">
+if (location.protocol !== 'file:') import('../src/visual-board.jsx')
 </script>
 </body>
 </html>

@@ -18,12 +18,21 @@ export function LocalChessboard({ initialFen }) {
   const game = useRef(null)
   if (!game.current) game.current = new Chess(initialFen)
   const chess = game.current
-  const [last, setLast] = useState([])
-  const [promotion, setPromotion] = useState(null)
+  const [last, setLast] = useState(null)
 
+  function play(input) {
+    if (chess.isGameOver()) return false
+    setLast(chess.move(input))
+    return true
+  }
+
+  return <PlayablePosition chess={chess} last={last} finished={chess.isGameOver()} onMove={play} />
+}
+
+export function PlayablePosition({ chess, last, finished, onMove, status, appearance = {} }) {
+  const [promotion, setPromotion] = useState(null)
   const pieces = Object.fromEntries(chess.board().flat().filter(Boolean).map(piece => [piece.square, piece]))
   const legal = {}
-  const finished = chess.isGameOver()
   const turn = chess.turn()
 
   if (!finished) {
@@ -34,26 +43,22 @@ export function LocalChessboard({ initialFen }) {
     ? Object.keys(pieces).find(square => pieces[square].color === turn && pieces[square].type === 'k')
     : undefined
 
-  function play(input) {
-    if (chess.isGameOver()) return
-    const move = chess.move(input)
-    setLast([move.from, move.to])
-    setPromotion(null)
-  }
-
   function moveIntent(from, to) {
     if (promotion || finished) return
     const destination = legal[from]?.find(move => move.to === to)
     if (destination?.promotion) setPromotion({ from, to })
-    else if (destination) play({ from, to })
+    else if (destination) onMove({ from, to })
   }
 
   return <section className="local-chessboard" aria-label="Local chess game">
-    <p className="board-status" role="status">{positionStatus(chess)}</p>
-    <Chessboard positionKey={chess.fen()} pieces={pieces} legal={legal}
-      allowed={!finished && !promotion} onIntent={moveIntent} last={last} check={check}>
-      {promotion && <Promotion square={promotion.to} color={turn}
-        onChoose={choice => play({ ...promotion, promotion: choice })}
+    <p className="board-status" role="status">{status ?? positionStatus(chess)}</p>
+    <Chessboard {...appearance} positionKey={chess.fen()} pieces={pieces} legal={legal}
+      allowed={!finished && !promotion} onIntent={moveIntent} last={last ? [last.from, last.to] : []} check={check}>
+      {promotion && !finished && <Promotion square={promotion.to} color={turn}
+        flipped={appearance.flipped} set={appearance.set}
+        onChoose={choice => {
+          if (onMove({ ...promotion, promotion: choice })) setPromotion(null)
+        }}
         onClose={() => setPromotion(null)} />}
     </Chessboard>
   </section>

@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 
 const square = (page, name) => page.locator(`[data-square="${name}"]`)
 const status = page => page.getByRole('status')
-const load = (page, fen) => page.goto(fen ? `/tests/fixtures/chessboard.html?fen=${encodeURIComponent(fen)}` : '/')
+const load = (page, fen) => page.goto(fen ? `/tests/fixtures/chessboard.html?fen=${encodeURIComponent(fen)}` : '/board/')
 
 async function move(page, from, to) {
   await square(page, from).click()

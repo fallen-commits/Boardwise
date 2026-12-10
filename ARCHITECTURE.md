@@ -1,6 +1,6 @@
 # Boardwise architecture
 
-The Vite entry point mounts `LocalChessboard` from `src/board/LocalChessboard.jsx`. It owns one chess.js game and connects it to the existing renderer and promotion chooser. The broader components documented below remain available as source modules.
+The Vite root opens the dashboard at `/visual/`. Its Play Online view mounts the shared board renderer and local game session through `src/visual-board.jsx`. The `/board/` entry mounts `LocalChessboard` on its own. Both entries share the same legal-move input and promotion UI.
 
 ## Responsibilities
 

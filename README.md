@@ -1,6 +1,6 @@
-# Boardwise chessboard
+# Boardwise
 
-A local two-player chessboard. The app opens directly to the standard starting position. Select a piece and then its destination, or drag it with a mouse or touch. With a keyboard, Tab to the board, use the arrow keys to focus squares, and press Enter or Space to select or move. Choose a piece when promoting. The line above the board shows whose turn it is, check, or the result.
+The main app combines the dashboard and the playable chessboard. Start a game from the dashboard, or open **Play Online**, choose a time control, and click **Start Game**. Two players can share the board locally. The first move starts the countdown. The Settings gear can change board appearance without resetting the position.
 
 ## Run locally
 
@@ -11,11 +11,13 @@ npm ci
 npm run dev
 ```
 
-Open the URL Vite prints. Use `npm run build` to produce the static build.
+Open the URL Vite prints. The root opens the dashboard at `/visual/`. The standalone board is also available at `/board/`. If Vite is already running from an older checkout, restart it after updating.
+
+`npm run build` creates all three routes in `dist/`. Serve that directory through an HTTP server or run `npx vite preview` to check the production build. Opening the downloaded `visual/index.html` directly still shows the offline visual preview. Start Vite to use its integrated board. Stockfish, friend invitations, and live matchmaking are visual previews.
 
 ## Use the component
 
-Import `LocalChessboard` from `src/boardwise.js` and load `src/tokens.css`, `src/ui.css`, and `src/board.css`. Serve `public/pieces` at `/pieces`. The component uses the existing Cburnett artwork and delegates move generation, validation, turn order, and game-over detection to chess.js.
+Import `LocalChessboard` from `src/boardwise.js` and load `src/tokens.css`, `src/ui.css`, and `src/board.css`. Serve `public/pieces` at `/pieces`. The component uses the Cburnett artwork and delegates move generation and validation to chess.js.
 
 ```jsx
 <LocalChessboard />
@@ -29,4 +31,4 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Set `CHROMIUM_PATH` to a compatible installed Chromium executable to use it with Playwright. The browser tests start or reuse the Vite development server on port 3000.
+Set `CHROMIUM_PATH` to a compatible installed Chromium executable if needed. The browser suite uses port 3000.

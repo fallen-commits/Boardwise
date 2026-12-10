@@ -25,11 +25,11 @@ function useSessionState(initial) {
   return [value, commit, ref]
 }
 
-export function useGame({ initialFen, playerColors, persist, onMove, externalClock }) {
+export function useGame({ initialFen, playerColors, persist, onMove, externalClock, initialControl = '600+0' }) {
   const [game, setGame, gameRef] = useSessionState(() => initialGame(initialFen, persist))
-  const [control, setControl] = useState('600+0')
-  const [clock, setClock, clockRef] = useSessionState(() => createClock())
-  const [clockHistory, setClockHistory, clockHistoryRef] = useSessionState(() => Array.from({ length: game.moves.length + 1 }, () => createClock()))
+  const [control, setControl] = useState(initialControl)
+  const [clock, setClock, clockRef] = useSessionState(() => createClock(...initialControl.split('+').map(Number)))
+  const [clockHistory, setClockHistory, clockHistoryRef] = useSessionState(() => Array.from({ length: game.moves.length + 1 }, () => clock))
   const [time, setTime] = useState(now)
   const chess = useMemo(() => position(game), [game])
   const atEnd = game.cursor === game.moves.length
