@@ -54,7 +54,7 @@ h1,h2,h3,p{margin:0}
 .icon-button:hover,.profile:hover{background:#373438}
 main{margin-left:var(--nav-width);padding:17px clamp(19px,3vw,47px) 36px}
 .workspace{max-width:1280px;margin-inline:auto}
-.dashboard-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
+.dashboard-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin-bottom:14px}
 .connection{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
 .connection-dot{width:8px;height:8px;border-radius:40%;background:#a5c29b;flex:none}
 .connection[data-offline] .connection-dot{background:#c8ad8d}
@@ -305,8 +305,9 @@ dialog .btn{margin-top:14px}
  box-shadow:var(--shadow-soft)
 }
 
-#account-button{margin-left:auto}
-#account-button:not([data-authenticated]){min-height:34px;padding:5px 11px;margin-top:0;font-size:13px;color:#000}
+#account-button{margin-left:auto;max-width:100%}
+body:has(#auth-dialog[open]) #account-button{opacity:0}
+#account-button:not([data-authenticated]){min-height:34px;padding:5px 11px;margin-top:0;font-size:13px;white-space:normal}
 #account-button[data-authenticated] .avatar{width:30px;height:30px}
 .auth-shell{display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;height:100%;min-height:0}
 .auth-dialog .settings-header{padding:15px 16px 12px;gap:8px}
@@ -320,7 +321,10 @@ dialog .btn{margin-top:14px}
 .auth-form .challenge-field{margin:0;color:var(--ink);font-size:13px;font-weight:650}
 .auth-form .online-select{width:100%;min-width:0;font:inherit;font-weight:500}
 .auth-form .online-select:hover{background:#302d31}
-#auth-register-form .start{color:#000}
+#account-button:not([data-authenticated]),#auth-register-form .start{
+ color:#fff;
+ text-shadow:0 1px 2px rgb(41 30 19 / 85%),0 0 1px #291e13;
+}
 .auth-dialog::backdrop{backdrop-filter:blur(6px)}
 .auth-form .btn{width:100%;margin:4px 0 0;min-height:39px}
 .auth-account{display:grid;gap:12px}
