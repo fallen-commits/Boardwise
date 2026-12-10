@@ -4,13 +4,13 @@ import { centerOf } from './geometry.js'
 export function useMoveAnimation({ positionKey, last, flipped, animate }) {
   const board = useRef(null)
   const previous = useRef(positionKey)
+  const [from, to] = last
 
   useLayoutEffect(() => {
     if (positionKey === previous.current) return
     previous.current = positionKey
-    if (!animate || last.length !== 2 || matchMedia('(prefers-reduced-motion: reduce)').matches) return
+    if (!animate || !from || !to || matchMedia('(prefers-reduced-motion: reduce)').matches) return
 
-    const [from, to] = last
     const piece = board.current?.querySelector(`[data-square="${to}"] .piece`)
     if (!piece?.animate) return
 
@@ -29,7 +29,7 @@ export function useMoveAnimation({ positionKey, last, flipped, animate }) {
       animation.cancel()
       square.classList.remove('moving')
     }
-  }, [positionKey, last, flipped, animate])
+  }, [positionKey, from, to, flipped, animate])
 
   return board
 }
