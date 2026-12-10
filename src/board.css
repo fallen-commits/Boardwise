@@ -25,6 +25,7 @@
 .file { right: 5px; bottom: 4px; }
 .piece { width: 84%; height: 84%; object-fit: contain; pointer-events: none; user-select: none; display: block; }
 /* Optically balance the taller Cburnett artwork inside each square. */
+.chessboard img[data-cburnett] { scale: .95; }
 .chessboard img[data-cburnett="p"] { width: 72%; height: 72%; }
 .chessboard img[data-cburnett="r"] { width: 77%; height: 77%; }
 .piece-symbol { display: grid; place-items: center; line-height: 1; font: clamp(1.4rem, 6vw, 3.2rem)/1 system-ui; font-variant-emoji: text; color: #171a18; }
