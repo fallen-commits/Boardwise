@@ -1256,6 +1256,9 @@ function openAuthDialog() {
 }
 
 async function accountRequest(url, method = 'GET', body = undefined) {
+ if (location.protocol === 'file:') {
+  throw new Error('Accounts require Boardwise to be opened from its hosted website. The offline HTML preview remains local-only.')
+ }
  const headers = {}
  if (body !== undefined) {
   headers['Content-Type'] = 'application/json'
