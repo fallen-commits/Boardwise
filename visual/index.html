@@ -302,6 +302,24 @@ dialog .btn{margin-top:14px}
 .friend-side span,.friend-code,.pill,.nav-item[aria-current="page"],.online-tab[aria-selected=true]{
  box-shadow:var(--shadow-soft)
 }
+
+ .auth-dialog{height:auto;min-height:0;max-height:calc(100dvh - 24px);overflow-y:auto}
+ .auth-shell{display:grid;grid-template-rows:auto auto auto;min-height:0}
+ .auth-dialog .settings-header{padding:12px 14px}
+ .auth-tabs{grid-template-columns:repeat(2,minmax(0,1fr));margin:0 12px;border-radius:6px}
+ .auth-tabs .online-tab{min-height:40px}
+ .auth-body{display:grid;gap:9px;padding:12px}
+ .auth-form{display:grid;gap:8px}
+ .auth-form .challenge-field{margin:0}
+ .auth-form .online-select{width:100%;font:inherit;font-weight:600}
+ .auth-form .btn{width:100%;margin:0;min-height:42px}
+ .auth-account{display:grid;gap:10px}
+ .auth-account p{margin:0}
+ .auth-account strong{display:block;margin-top:4px;color:var(--ink)}
+ .auth-account .btn{width:100%;margin:0}
+ .auth-feedback{min-height:18px;margin:0;padding:0 12px 12px;color:var(--muted);font-size:12px}
+ .auth-feedback[data-error=true]{color:#ef9b91}
+
 </style>
 <!-- Montserrat font license
 Copyright 2024 The Montserrat.Git Project Authors (https://github.com/JulietaUla/Montserrat.git)
@@ -425,8 +443,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="workspace">
   <header class="dashboard-bar">
    <span class="connection" role="status" title="Browser network status"><span class="connection-dot" aria-hidden="true"></span><span id="connection-text">Connected</span></span>
-   <button class="profile" data-open="profile" aria-label="Guest Player profile">
-    <span class="avatar"><i data-icon="user"></i></span><strong>Guest Player</strong>
+   <button class="profile" id="account-button" type="button" aria-label="Log in or create an account">
+    <span class="avatar"><i data-icon="user"></i></span><strong id="account-label">Log in</strong>
    </button>
   </header>
   <div id="dashboard-view">
@@ -551,7 +569,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </section>
  </div>
 </main>
-<dialog id="panel" class="popup-card" aria-labelledby="panel-title">
+
+ <dialog id="auth-dialog" class="popup-card auth-dialog" aria-labelledby="auth-title">
+  <div class="auth-shell">
+   <header class="settings-header">
+    <h2 id="auth-title">Welcome to Boardwise</h2>
+    <button type="button" class="icon-button" data-auth-close aria-label="Close account dialog"><i data-icon="close"></i></button>
+   </header>
+   <div class="online-tabs auth-tabs" id="auth-tabs" role="tablist" aria-label="Account access">
+    <button type="button" class="online-tab" role="tab" aria-selected="true" data-auth-mode="login">Log in</button>
+    <button type="button" class="online-tab" role="tab" aria-selected="false" data-auth-mode="register">Sign up</button>
+   </div>
+   <div class="auth-body">
+    <form id="auth-login-form" class="auth-form">
+     <label class="challenge-field">Username or email<input class="online-select" name="identifier" type="text" autocomplete="username" maxlength="254" required></label>
+     <label class="challenge-field">Password<input class="online-select" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+     <button class="btn start" type="submit">Log in</button>
+    </form>
+    <form id="auth-register-form" class="auth-form" hidden>
+     <label class="challenge-field">Username<input class="online-select" name="username" type="text" autocomplete="username" minlength="3" maxlength="20" pattern="[A-Za-z0-9_]{3,20}" required></label>
+     <label class="challenge-field">Email<input class="online-select" name="email" type="email" autocomplete="email" maxlength="254" required></label>
+     <label class="challenge-field">Password<input class="online-select" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="128" required></label>
+     <button class="btn start" type="submit">Create account</button>
+    </form>
+    <section id="auth-account" class="auth-account" hidden>
+     <p>Signed in as <strong id="auth-account-name"></strong></p>
+     <button class="btn" id="auth-logout" type="button">Log out</button>
+    </section>
+   </div>
+   <p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p>
+  </div>
+ </dialog>
+ <dialog id="panel" class="popup-card" aria-labelledby="panel-title">
  <form method="dialog" class="popup-shell">
   <header class="settings-header"><h2 id="panel-title"></h2><button class="icon-button" aria-label="Close"><i data-icon="close"></i></button></header>
   <div class="settings-body"><p id="panel-copy"></p></div>
@@ -1159,6 +1208,154 @@ search.addEventListener('input', () => {
 search.addEventListener('keydown', event => {
  if (event.key === 'Escape') { search.value = ''; results.replaceChildren() }
 })
+
+const authDialog = document.querySelector('#auth-dialog')
+const authButton = document.querySelector('#account-button')
+const authLabel = document.querySelector('#account-label')
+const authTitle = document.querySelector('#auth-title')
+const authTabs = document.querySelector('#auth-tabs')
+const authLoginForm = document.querySelector('#auth-login-form')
+const authRegisterForm = document.querySelector('#auth-register-form')
+const authAccount = document.querySelector('#auth-account')
+const authAccountName = document.querySelector('#auth-account-name')
+const authFeedback = document.querySelector('#auth-feedback')
+let signedInUser = null
+
+function setSignedInUser(user) {
+ signedInUser = user || null
+ authLabel.textContent = signedInUser ? signedInUser.username : 'Log in'
+ authButton.setAttribute('aria-label', signedInUser ? signedInUser.username + ' account' : 'Log in or create an account')
+ authAccountName.textContent = signedInUser ? signedInUser.username : ''
+}
+
+function setAuthFeedback(message, isError = false) {
+ authFeedback.textContent = message
+ authFeedback.dataset.error = String(isError)
+}
+
+function showAuthMode(mode) {
+ const isAccount = mode === 'account'
+ authTabs.hidden = isAccount
+ authLoginForm.hidden = mode !== 'login'
+ authRegisterForm.hidden = mode !== 'register'
+ authAccount.hidden = !isAccount
+ authTitle.textContent = isAccount ? 'Your account' : mode === 'register' ? 'Create your account' : 'Welcome to Boardwise'
+ for (const tab of authTabs.querySelectorAll('[data-auth-mode]')) {
+  tab.setAttribute('aria-selected', String(tab.dataset.authMode === mode))
+ }
+ setAuthFeedback('')
+ if (!isAccount) {
+  const form = mode === 'register' ? authRegisterForm : authLoginForm
+  form.querySelector('input')?.focus()
+ }
+}
+
+function openAuthDialog() {
+ showAuthMode(signedInUser ? 'account' : 'login')
+ if (!authDialog.open) authDialog.showModal()
+}
+
+async function accountRequest(url, method = 'GET', body = undefined) {
+ const headers = {}
+ if (body !== undefined) {
+  headers['Content-Type'] = 'application/json'
+  headers['X-Boardwise-Request'] = '1'
+ }
+
+ let response
+ try {
+  response = await fetch(url, {
+   method,
+   credentials: 'same-origin',
+   headers,
+   body: body === undefined ? undefined : JSON.stringify(body),
+  })
+ } catch {
+  throw new Error('Could not reach the account server. Make sure Boardwise and PostgreSQL are running.')
+ }
+
+ const result = await response.json().catch(() => ({}))
+ if (!response.ok) throw new Error(result.message || 'The request could not be completed.')
+ return result
+}
+
+for (const tab of authTabs.querySelectorAll('[data-auth-mode]')) {
+ tab.addEventListener('click', () => showAuthMode(tab.dataset.authMode))
+}
+authButton.addEventListener('click', openAuthDialog)
+for (const button of authDialog.querySelectorAll('[data-auth-close]')) {
+ button.addEventListener('click', () => authDialog.close())
+}
+authDialog.addEventListener('click', event => {
+ if (event.target === authDialog) authDialog.close()
+})
+
+authLoginForm.addEventListener('submit', async event => {
+ event.preventDefault()
+ if (!authLoginForm.reportValidity()) return
+ const submit = authLoginForm.querySelector('[type="submit"]')
+ submit.disabled = true
+ setAuthFeedback('Signing in…')
+ try {
+  const values = new FormData(authLoginForm)
+  const result = await accountRequest('/api/auth/login', 'POST', {
+   identifier: values.get('identifier'),
+   password: values.get('password'),
+  })
+  setSignedInUser(result.user)
+  authLoginForm.reset()
+  authDialog.close()
+ } catch (error) {
+  setAuthFeedback(error.message, true)
+ } finally {
+  submit.disabled = false
+ }
+})
+
+authRegisterForm.addEventListener('submit', async event => {
+ event.preventDefault()
+ if (!authRegisterForm.reportValidity()) return
+ const submit = authRegisterForm.querySelector('[type="submit"]')
+ submit.disabled = true
+ setAuthFeedback('Creating your account…')
+ try {
+  const values = new FormData(authRegisterForm)
+  const result = await accountRequest('/api/auth/register', 'POST', {
+   username: values.get('username'),
+   email: values.get('email'),
+   password: values.get('password'),
+  })
+  setSignedInUser(result.user)
+  authRegisterForm.reset()
+  authDialog.close()
+ } catch (error) {
+  setAuthFeedback(error.message, true)
+ } finally {
+  submit.disabled = false
+ }
+})
+
+document.querySelector('#auth-logout').addEventListener('click', async event => {
+ const button = event.currentTarget
+ button.disabled = true
+ setAuthFeedback('Signing out…')
+ try {
+  await accountRequest('/api/auth/logout', 'POST', {})
+  setSignedInUser(null)
+  authDialog.close()
+ } catch (error) {
+  setAuthFeedback(error.message, true)
+ } finally {
+  button.disabled = false
+ }
+})
+
+if (location.protocol !== 'file:') {
+ accountRequest('/api/me')
+  .then(result => setSignedInUser(result.user))
+  .catch(() => setSignedInUser(null))
+}
+
 </script>
 <script type="module">
 if (location.protocol !== 'file:') import('../src/visual-board.jsx')
