@@ -9,7 +9,9 @@ Boardwise keeps its visual interface in `visual/index.html` and mounts the share
 
 ## Set up the account database
 
-Create a PostgreSQL database and a user for Boardwise. Copy `.env.example` to `.env` and set `DATABASE_URL` to your PostgreSQL connection string. Keep `.env` private; it is ignored by Git.
+Use a **new, dedicated database** for this rebuild. The old v1 PostgreSQL database may still exist independently of the deleted `chess-server` folder, so do not point this migration at an older database until its schema and data have been inspected.
+
+The example configuration uses a database named `boardwise_accounts`. Create a PostgreSQL role and database for it, then copy `.env.example` to `.env` and set `DATABASE_URL` to the connection string. Keep `.env` private; it is ignored by Git.
 
 Run the database migration once:
 
