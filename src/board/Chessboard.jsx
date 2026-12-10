@@ -13,7 +13,7 @@ export function BoardSquare({ square, piece, index, flags, set, artwork, input }
     onFocus={() => input.setFocus(square)} onKeyDown={event => input.keyDown(event, square)}
     onPointerDown={event => input.pointerDown(event, square)} onPointerMove={input.pointerMove}
     onPointerUp={event => input.pointerUp(event, square)} onPointerCancel={input.cancelPointer}
-    onClick={event => { if (!event.defaultPrevented) input.activate(square) }}>
+    onClick={event => { if (!event.defaultPrevented) input.activate(square, event.detail) }}>
     {index % 8 === 0 && <span className="coordinate rank" aria-hidden="true">{square[1]}</span>}
     {index >= 56 && <span className="coordinate file" aria-hidden="true">{square[0]}</span>}
     {piece && !flags.dragging && <Piece piece={piece} set={set} artwork={artwork} />}
@@ -29,14 +29,15 @@ export function Chessboard({ positionKey, pieces, legal = {}, onIntent, allowed 
   const targets = legal[input.selected]?.map(move => move.to) ?? []
   return <div ref={board} className={`chessboard ${animate ? '' : 'no-motion'}`} data-theme={theme}
     style={squareColors && { '--board-light': squareColors.light, '--board-dark': squareColors.dark }}
-    role="group" aria-label="Chessboard" onContextMenu={event => event.preventDefault()}>
+    role="group" aria-label="Chessboard" onContextMenu={onAnnotate ? event => event.preventDefault() : undefined}>
     {squares.map((square, index) => <BoardSquare key={square} square={square} index={index} piece={pieces[square]}
       input={input} set={set} artwork={artwork} flags={{
+        draggable: allowed && !annotationTool && Boolean(legal[square]?.length),
         selected: input.selected === square, last: last.includes(square), check: check === square,
         target: showLegal && targets.includes(square), rejected: input.rejected === square,
         dragging: input.drag?.from === square,
       }} />)}
-    <Annotations marks={marks} flipped={flipped} />
+    {marks.length > 0 && <Annotations marks={marks} flipped={flipped} />}
     {input.drag && pieces[input.drag.from] && <span className="drag-piece" style={{ left: input.drag.x, top: input.drag.y }}>
       <Piece piece={pieces[input.drag.from]} set={set} artwork={artwork} /></span>}
     {children}

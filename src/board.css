@@ -36,3 +36,14 @@
 .promotion .button { flex: 1; min-width: 27px; }
 .promotion .piece { width: 27px; height: 27px; font-size: 25px; }
 @media (max-width: 500px) { .promotion { left: auto !important; right: 3%; } }
+
+
+.square.draggable { touch-action: none; }
+.local-chessboard {
+  width: min(var(--board-size), calc(100% - 2 * var(--space-4)));
+  margin: var(--space-6) auto;
+}
+.board-status {
+  margin: 0 0 var(--space-2);
+  font-weight: var(--weight-bold);
+}

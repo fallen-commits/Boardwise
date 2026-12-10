@@ -1,168 +1,158 @@
 import { expect, test } from '@playwright/test'
 
 const square = (page, name) => page.locator(`[data-square="${name}"]`)
-const button = (page, name) => page.getByRole('button', { name, exact: true })
+const status = page => page.getByRole('status')
+const load = (page, fen) => page.goto(fen ? `/tests/fixtures/chessboard.html?fen=${encodeURIComponent(fen)}` : '/')
 
-test('64 equal squares, orientation, artwork and click-to-move', async ({ page }) => {
-  const pageErrors = []
-  page.on('pageerror', error => pageErrors.push(error.message))
-  await page.goto('/')
+async function move(page, from, to) {
+  await square(page, from).click()
+  await square(page, to).click()
+}
+
+async function center(page, name) {
+  const bounds = await square(page, name).boundingBox()
+  return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 }
+}
+
+test('opens to a board with 32 pieces and validates clicks and turn order', async ({ page }) => {
+  await load(page)
   await expect(page.locator('[data-square]')).toHaveCount(64)
-  await expect(page.locator('[data-square]').first()).toHaveAttribute('data-square', 'a8')
-  await expect(square(page, 'a8').locator('img')).toHaveJSProperty('complete', true)
-  expect(await square(page, 'a8').locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0)
-  await expect(button(page, 'Undo')).toBeDisabled()
+  await expect(page.locator('[data-square] img')).toHaveCount(32)
+  await expect(page.getByRole('navigation')).toHaveCount(0)
+  await expect(status(page)).toHaveText('White to move')
+  await square(page, 'e7').click()
+  await expect(square(page, 'e7')).toHaveAttribute('aria-pressed', 'false')
   await square(page, 'e2').click()
+  await expect(square(page, 'e2')).toHaveAttribute('aria-pressed', 'true')
   await expect(square(page, 'e4')).toHaveClass(/target/)
   await square(page, 'e5').click()
   await expect(square(page, 'e2')).toHaveAccessibleName('e2, White pawn')
   await square(page, 'e4').click()
-  await expect(square(page, 'e4')).toHaveAccessibleName('e4, White pawn')
-  await button(page, 'Undo').click()
-  await expect(square(page, 'e2')).toHaveAccessibleName('e2, White pawn')
-  await button(page, 'Redo').click()
-  await expect(square(page, 'e4')).toHaveAccessibleName('e4, White pawn')
-  await button(page, 'Flip board').click()
-  await expect(page.locator('[data-square]').first()).toHaveAttribute('data-square', 'h1')
-  await page.reload()
-  await expect(square(page, 'e4')).toHaveAccessibleName('e4, White pawn')
-  expect(pageErrors).toEqual([])
+  await expect(square(page, 'e2')).toHaveClass(/last/)
+  await expect(square(page, 'e4')).toHaveClass(/last/)
+  await expect(status(page)).toHaveText('Black to move')
 })
 
-test('drag, keyboard and annotations', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1050 })
-  await page.goto('/')
-  const from = await square(page, 'g1').boundingBox()
-  const to = await square(page, 'f3').boundingBox()
-  await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2)
+test('plays a complete game through checkmate and prevents further moves', async ({ page }) => {
+  await load(page)
+  for (const [from, to] of [['f2','f3'], ['e7','e5'], ['g2','g4'], ['d8','h4']]) await move(page, from, to)
+  await expect(status(page)).toHaveText('Checkmate · Black wins')
+  await expect(square(page, 'e1')).toHaveClass(/check/)
+  await move(page, 'b1', 'c3')
+  await expect(square(page, 'b1')).toHaveAccessibleName('b1, White knight')
+})
+
+test('moves each piece, captures, and marks a non-terminal check', async ({ page }) => {
+  await load(page, '4k3/8/8/3p4/4P3/8/8/RNBQK3 w - - 0 1')
+  for (const [from, to, name] of [
+    ['e4','d5','White pawn'], ['e8','d7','Black king'], ['b1','c3','White knight'],
+    ['d7','d6','Black king'], ['c1','f4','White bishop'], ['d6','c5','Black king'],
+    ['a1','a5','White rook'],
+  ]) {
+    await move(page, from, to)
+    await expect(square(page, to)).toHaveAccessibleName(`${to}, ${name}`)
+  }
+  await expect(status(page)).toHaveText('Black to move · Check')
+  await expect(square(page, 'c5')).toHaveClass(/check/)
+  await move(page, 'c5', 'b4')
+  await move(page, 'd1', 'd4')
+  await expect(square(page, 'd4')).toHaveAccessibleName('d4, White queen')
+})
+
+test('supports both castling sides and rejects castling through an attacked square', async ({ page }) => {
+  for (const [king, rook] of [['g1','f1'], ['c1','d1']]) {
+    await load(page, '4k3/8/8/8/8/8/8/R3K2R w KQ - 0 1')
+    await move(page, 'e1', king)
+    await expect(square(page, king)).toHaveAccessibleName(`${king}, White king`)
+    await expect(square(page, rook)).toHaveAccessibleName(`${rook}, White rook`)
+  }
+  await load(page, '4kr2/8/8/8/8/8/8/R3K2R w KQ - 0 1')
+  await move(page, 'e1', 'g1')
+  await expect(square(page, 'g1')).toHaveAccessibleName('g1')
+  await expect(square(page, 'e1')).toHaveAccessibleName('e1, White king')
+})
+
+test('en passant captures only on the next move and cannot expose the king', async ({ page }) => {
+  const fen = '4k3/3p4/8/4P3/8/8/8/4K3 b - - 0 1'
+  await load(page, fen)
+  await move(page, 'd7', 'd5')
+  await move(page, 'e5', 'd6')
+  await expect(square(page, 'd6')).toHaveAccessibleName('d6, White pawn')
+  await expect(square(page, 'd5')).toHaveAccessibleName('d5')
+  await load(page, fen)
+  await move(page, 'd7', 'd5')
+  await move(page, 'e1', 'd1')
+  await move(page, 'e8', 'e7')
+  await move(page, 'e5', 'd6')
+  await expect(square(page, 'd6')).toHaveAccessibleName('d6')
+  await load(page, 'k3r3/8/8/3pP3/8/8/8/4K3 w - d6 0 1')
+  await move(page, 'e5', 'd6')
+  await expect(square(page, 'e5')).toHaveAccessibleName('e5, White pawn')
+})
+
+for (const type of ['queen', 'rook', 'bishop', 'knight']) {
+  test(`chooses ${type} for quiet promotion and capture-promotion`, async ({ page }) => {
+    for (const [destination, rank] of [['a8','7k'], ['b8','1r5k']]) {
+      await load(page, `${rank}/P7/8/8/8/8/8/7K w - - 0 1`)
+      await move(page, 'a7', destination)
+      await expect(page.getByRole('dialog', { name: 'Choose promotion' })).toBeVisible()
+      await expect(square(page, 'a7')).toHaveAccessibleName('a7, White pawn')
+      await page.getByRole('button', { name: `Promote to ${type}` }).click()
+      await expect(square(page, destination)).toHaveAccessibleName(`${destination}, White ${type}`)
+    }
+  })
+}
+
+test('detects stalemate, insufficient material, the fifty-move rule, and repetition', async ({ page }) => {
+  for (const [fen, result] of [
+    ['7k/5K2/6Q1/8/8/8/8/8 b - - 0 1','Stalemate'],
+    ['7k/8/8/8/8/8/8/7K w - - 0 1','Insufficient material'],
+    ['7k/8/8/8/8/8/8/R6K w - - 100 51','Fifty-move rule'],
+  ]) {
+    await load(page, fen)
+    await expect(status(page)).toHaveText(`Draw · ${result}`)
+  }
+  await load(page)
+  for (let repeat = 0; repeat < 2; repeat++) {
+    for (const [from, to] of [['g1','f3'], ['g8','f6'], ['f3','g1'], ['f6','g8']]) await move(page, from, to)
+  }
+  await expect(status(page)).toHaveText('Draw · Threefold repetition')
+})
+
+test('mouse drag and keyboard share the legal move path', async ({ page }) => {
+  await load(page)
+  const from = await center(page, 'g1')
+  const to = await center(page, 'f3')
+  await page.mouse.move(from.x, from.y)
   await page.mouse.down()
-  await page.mouse.move(to.x + to.width / 2, to.y + to.height / 2, { steps: 10 })
+  await page.mouse.move(to.x, to.y, { steps: 10 })
   await page.mouse.up()
   await expect(square(page, 'f3')).toHaveAccessibleName('f3, White knight')
-
   await square(page, 'e7').focus()
   await page.keyboard.press('Enter')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('ArrowDown')
   await page.keyboard.press('Space')
   await expect(square(page, 'e5')).toHaveAccessibleName('e5, Black pawn')
-  await expect(square(page, 'e5')).toBeFocused()
-  await square(page, 'd4').click({ button: 'right' })
-  await expect(page.locator('.annotations circle')).toHaveCount(1)
-  await button(page, 'Board tools').click()
-  await page.getByLabel('Annotation', { exact: true }).selectOption('arrow')
-  await square(page, 'c2').click()
-  await square(page, 'c4').click()
-  await expect(page.locator('.annotations line')).toHaveCount(1)
-  await button(page, 'Clear annotations').click()
-  await expect(page.locator('.annotations line')).toHaveCount(0)
 })
 
-test('touch, responsive geometry, FEN import and promotion cancellation and choice', async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 375, height: 780 }, hasTouch: true, isMobile: true })
-  await page.goto('/')
-  const board = page.getByRole('group', { name: 'Chessboard', exact: true })
-  const small = await board.boundingBox()
-  expect(Math.abs(small.width - small.height)).toBeLessThan(1)
-  expect(small.width).toBeLessThan(375)
-  await square(page, 'd2').tap()
-  await square(page, 'd4').tap()
-  await expect(square(page, 'd4')).toHaveAccessibleName('d4, White pawn')
-  await button(page, 'Import').tap()
-  await page.getByLabel('Paste FEN').fill('7k/P7/8/8/8/8/8/7K w - - 0 1')
-  await button(page, 'Import FEN').tap()
-  await square(page, 'a7').tap()
-  await square(page, 'a8').tap()
-  await expect(page.getByRole('dialog', { name: 'Choose promotion' })).toBeVisible()
-  await expect(square(page, 'a7')).toHaveAccessibleName('a7, White pawn')
-  await button(page, 'Cancel promotion').tap()
-  await expect(square(page, 'a8')).toHaveAccessibleName('a8')
-  await square(page, 'a7').tap()
-  await square(page, 'a8').tap()
-  await button(page, 'Promote to knight').tap()
-  await expect(square(page, 'a8')).toHaveAccessibleName('a8, White knight')
-  await expect(page.getByText('Insufficient material')).toBeVisible()
-  await page.setViewportSize({ width: 1250, height: 850 })
-  const large = await board.boundingBox()
-  expect(large.width).toBeGreaterThan(small.width)
-  expect(Math.abs(large.width - large.height)).toBeLessThan(1)
-  await page.close()
-})
-
-test('clock pause, draw agreement, PGN import and resignation', async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/')
-  await page.getByLabel('Time control').selectOption('60+0')
-  await button(page, 'Start clock').click()
-  await page.clock.runFor(2200)
-  await expect(page.locator('.clock-active')).toContainText('00:58')
-  await button(page, 'Pause clock').click()
-  await page.clock.runFor(2000)
-  await expect(page.locator('.clock-active')).toContainText('00:58')
-  await button(page, 'Offer draw').click()
-  await button(page, 'Accept draw').click()
-  await expect(page.getByText('Draw by agreement')).toBeVisible()
-  await button(page, 'Import').click()
-  await page.getByLabel('Notation format').selectOption('PGN')
-  await page.getByLabel('Paste PGN').fill('1. e4 e5 2. Nf3 *')
-  await button(page, 'Import PGN').click()
-  await expect(button(page, 'Nf3')).toBeVisible()
-  await button(page, 'Resign').click()
-  await page.getByRole('dialog').getByRole('button', { name: 'Resign', exact: true }).click()
-  await expect(page.getByText('Black resigned')).toBeVisible()
-})
-
-test('component variants, disabled states and modal focus', async ({ page }) => {
-  await page.goto('/components')
-  await expect(page.getByRole('heading', { name: 'Components.' })).toBeVisible()
-  await expect(button(page, 'primary')).toHaveClass(/button--primary/)
-  await expect(button(page, 'secondary')).toHaveClass(/button--secondary/)
-  await expect(button(page, 'ghost')).toHaveClass(/button--ghost/)
-  await expect(button(page, 'danger')).toHaveClass(/button--danger/)
-  await expect(button(page, 'Disabled')).toBeDisabled()
-  await expect(button(page, 'Loading')).toHaveAttribute('aria-busy', 'true')
-  await button(page, 'Open modal').click()
-  await expect(page.getByRole('dialog')).toBeVisible()
-  await page.keyboard.press('Escape')
-  await expect(page.getByRole('dialog')).toHaveCount(0)
-  await expect(button(page, 'Open modal')).toBeFocused()
-})
-
-test('clock expiration ends the game', async ({ page }) => {
-  await page.clock.install()
-  await page.goto('/')
-  await page.getByLabel('Time control').selectOption('60+0')
-  await button(page, 'Start clock').click()
-  await page.clock.fastForward(61000)
-  await expect(page.getByText('Black wins')).toBeVisible()
-  await expect(page.getByText('Time expired')).toBeVisible()
-  await square(page, 'e2').click()
-  await square(page, 'e4').click()
-  await expect(square(page, 'e2')).toHaveAccessibleName('e2, White pawn')
-})
-
-test('an intended draw claim settles the game without playing the move', async ({ page }) => {
-  await page.goto('/')
-  await button(page, 'Import').click()
-  await page.getByLabel('Paste FEN').fill('7k/8/8/8/8/8/8/R6K w - - 99 1')
-  await button(page, 'Import FEN').click()
-  await button(page, 'Draw claim').click()
-  await page.getByLabel('Intended move (optional)').fill('Ra2')
-  await button(page, 'Claim draw').click()
-  await expect(page.getByText('Fifty-move rule')).toBeVisible()
-  await expect(square(page, 'a1')).toHaveAccessibleName('a1, White rook')
-  await expect(square(page, 'a2')).toHaveAccessibleName('a2')
-})
-
-test('copy position and game produce the current FEN and PGN', async ({ page, context }) => {
-  await context.grantPermissions(['clipboard-read', 'clipboard-write'])
-  await page.goto('/')
-  await square(page, 'e2').click()
-  await square(page, 'e4').click()
-  await button(page, 'Copy FEN').click()
-  await expect(page.getByRole('status').filter({ hasText: 'FEN copied.' })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/4P3.* b KQkq - 0 1$/)
-  await button(page, 'Copy PGN').click()
-  await expect(page.getByRole('status').filter({ hasText: 'PGN copied.' })).toBeVisible()
-  expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/1\. e4 \*$/)
+test('touch supports taps and dragging on a narrow screen', async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 375, height: 720 }, hasTouch: true, isMobile: true })
+  try {
+    await load(page)
+    await square(page, 'e2').tap()
+    await square(page, 'e4').tap()
+    await expect(square(page, 'e4')).toHaveAccessibleName('e4, White pawn')
+    const from = await center(page, 'd7')
+    const to = await center(page, 'd5')
+    const cdp = await page.context().newCDPSession(page)
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [to] })
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect(square(page, 'd5')).toHaveAccessibleName('d5, Black pawn')
+    const { width, height } = await page.getByRole('group', { name: 'Chessboard' }).boundingBox()
+    expect(Math.abs(width - height)).toBeLessThan(1)
+  } finally {
+    await page.close()
+  }
 })

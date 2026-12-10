@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Chessboard test fixture</title>
+  <div id="root"></div>
+  <script type="module">
+    import { createElement } from 'react'
+    import { createRoot } from 'react-dom/client'
+    import { LocalChessboard } from '/src/board/LocalChessboard.jsx'
+    import '/src/tokens.css'
+    import '/src/ui.css'
+    import '/src/board.css'
+
+    const initialFen = new URL(location.href).searchParams.get('fen') ?? undefined
+    createRoot(document.getElementById('root')).render(createElement(LocalChessboard, { initialFen }))
+  </script>
+</html>

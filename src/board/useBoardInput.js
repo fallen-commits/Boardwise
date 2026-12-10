@@ -28,8 +28,9 @@ export function useBoardInput({ positionKey, allowed, legal, onIntent, onAnnotat
     onAnnotate?.({ kind, from, ...(kind === 'arrow' ? { to } : {}) })
   }
 
-  function activate(square) {
-    if (dragged.current) { dragged.current = false; return }
+  function activate(square, clickCount) {
+    if (dragged.current && clickCount) { dragged.current = false; return }
+    dragged.current = false
     if (annotationTool) {
       if (annotationTool !== 'arrow') mark(square, square, annotationTool)
       else if (selected && selected !== square) {
@@ -57,8 +58,8 @@ export function useBoardInput({ positionKey, allowed, legal, onIntent, onAnnotat
 
   function pointerDown(event, square) {
     dragged.current = false
-    if (event.button === 2) { annotateFrom.current = square; return }
-    if (event.button !== 0 || event.pointerType === 'touch' || annotationTool || !allowed || !legal[square]) return
+    if (event.button === 2 && onAnnotate) { annotateFrom.current = square; return }
+    if (event.button !== 0 || pointer.current || annotationTool || !allowed || !legal[square]) return
     pointer.current = { square, x: event.clientX, y: event.clientY, id: event.pointerId }
     event.currentTarget.setPointerCapture(event.pointerId)
   }
@@ -66,7 +67,8 @@ export function useBoardInput({ positionKey, allowed, legal, onIntent, onAnnotat
   function pointerMove(event) {
     const start = pointer.current
     if (!start || start.id !== event.pointerId) return
-    if (drag || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
+    if (start.dragging || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) {
+      start.dragging = true
       select(start.square)
       setDrag({ from: start.square, x: event.clientX, y: event.clientY })
     }
@@ -79,10 +81,11 @@ export function useBoardInput({ positionKey, allowed, legal, onIntent, onAnnotat
       annotateFrom.current = null
       return
     }
-    if (!pointer.current) return
-    const from = pointer.current.square
+    const start = pointer.current
+    if (!start || start.id !== event.pointerId) return
     pointer.current = null
-    if (!drag) return
+    if (!start.dragging) return
+    const from = start.square
     dragged.current = true
     setDrag(null)
     const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('[data-square]')

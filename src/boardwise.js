@@ -1,4 +1,5 @@
 export { Chessboard, BoardSquare } from './board/Chessboard.jsx'
+export { LocalChessboard } from './board/LocalChessboard.jsx'
 export { Piece } from './board/Piece.jsx'
 export { Promotion } from './board/Promotion.jsx'
 export { BoardwiseGame } from './features/BoardwiseGame.jsx'
