@@ -202,6 +202,20 @@ dialog .btn{margin-top:14px}
 .train-engine{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px;background:var(--paper);border-radius:6px}
 .train-engine h2{font-size:16px}
 .train-engine .icon{width:21px;height:21px;color:var(--lime)}
+.online-view[data-train] .online-player .icon-button{margin-left:auto}
+.train-body{display:flex;flex:1;flex-direction:column}
+.train-levels-toggle{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:34px;padding:5px 0;border:0;background:none;color:var(--ink);font-size:13px;font-weight:750;text-align:left}
+.train-levels-toggle .icon{width:16px;height:16px}
+.train-levels-toggle[aria-expanded=true] .icon{transform:rotate(180deg)}
+.train-levels{display:grid;gap:4px;border:0;margin:0;padding:0;min-width:0}
+.train-level{position:relative;cursor:pointer}
+.train-level input{position:absolute;width:1px;height:1px;opacity:0}
+.train-level-option{display:flex;align-items:center;justify-content:space-between;gap:7px;min-height:30px;padding:4px 7px;border-radius:5px;background:var(--paper);font-size:12px;font-weight:700}
+.train-level-option:hover{background:#333033}
+.train-level input:checked+.train-level-option{box-shadow:inset 0 0 0 1.5px var(--lime)}
+.train-level input:focus-visible+.train-level-option{outline:2px solid var(--lime);outline-offset:2px}
+.train-level-option .rating{font-size:12px}
+.train-body .start{margin-top:auto}
 .friend-view{display:flex;flex:1;flex-direction:column;min-width:0}
 .friend-header{display:flex;align-items:center;gap:5px;padding:8px 10px;background:#181719}
 .friend-header h2{font-size:17px}
@@ -400,7 +414,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <section id="online-view" class="online-view" aria-label="Play Online" hidden>
    <div class="online-board-wrap">
     <div class="online-player">
-     <span class="avatar"><i data-icon="user"></i></span><strong>Opponent</strong>
+     <span class="avatar"><i data-icon="user"></i></span><strong id="opponent-label">Opponent</strong>
      <output class="online-clock" aria-label="Opponent time">5:00</output>
      <button type="button" class="icon-button" data-settings aria-label="Board settings" title="Board settings"><i data-icon="gear"></i></button>
     </div>
@@ -465,8 +479,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <div class="online-tabs train-tabs" role="tablist" aria-label="Training">
       <button type="button" class="online-tab" id="tab-train" role="tab" aria-selected="true" aria-controls="train-engine">Train</button>
      </div>
-     <div class="online-panel-body" id="train-engine" role="tabpanel" aria-labelledby="tab-train">
+     <div class="online-panel-body train-body" id="train-engine" role="tabpanel" aria-labelledby="tab-train">
       <div class="train-engine"><h2>Stockfish</h2><i data-icon="fish"></i></div>
+      <button type="button" class="train-levels-toggle" id="train-levels-toggle" aria-expanded="true" aria-controls="train-levels"><span>Hide Levels</span><i data-icon="chevron"></i></button>
+      <fieldset class="train-levels" id="train-levels" aria-label="Stockfish levels"></fieldset>
+      <button type="button" class="btn start" data-open="training-preview">Play</button>
      </div>
     </section>
    </section>
@@ -535,6 +552,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 </dialog>
 <script>
 const paths = {
+ chevron:'<path d="m6 9 6 6 6-6"/>',
  fish:'<path d="M3 12c2.1-3.5 5.2-5.5 8.5-5.5 2.5 0 4.5 1.1 6.1 2.8L22 7v10l-4.4-2.3c-1.6 1.7-3.6 2.8-6.1 2.8C8.2 17.5 5.1 15.5 3 12Z"/><path d="M7.6 11h.1m3-4.4 1.8-3 3.2 3.9"/>',
  back:'<path d="M20 12H4m6-6-6 6 6 6"/>',
  plus:'<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12h8m-4-4v8"/>',
@@ -687,6 +705,48 @@ function wireTabs(tablist, onSelect) {
 }
 const resetOnlineTab = wireTabs(document.querySelector('.online-panel .online-tabs'))
 document.querySelector('[data-new-game]').addEventListener('click', resetOnlineTab)
+const opponentLabel = document.querySelector('#opponent-label')
+const trainLevels = document.querySelector('#train-levels')
+const levelsToggle = document.querySelector('#train-levels-toggle')
+const trainingLevels = [
+ ['New to Chess', 100], ['Beginner', 400], ['Novice', 600], ['Intermediate', 900],
+ ['Intermediate II', 1200], ['Advanced', 1600], ['Expert', 2000], ['Master', 2400],
+ ['Grandmaster', 2800], ['Maximum', 3200]
+]
+for (const [name, rating] of trainingLevels) {
+ const label = document.createElement('label')
+ label.className = 'train-level'
+ const radio = document.createElement('input')
+ radio.type = 'radio'
+ radio.name = 'training-level'
+ radio.value = String(rating)
+ radio.checked = rating === 400
+ const option = document.createElement('span')
+ option.className = 'train-level-option'
+ option.append(name)
+ const elo = document.createElement('span')
+ elo.className = 'rating'
+ elo.textContent = '(' + rating + ')'
+ option.append(elo)
+ label.append(radio, option)
+ trainLevels.append(label)
+}
+function trainingRating() {
+ return trainLevels.querySelector('input:checked').value
+}
+function updateOpponent() {
+ const isTrain = location.hash === '#train'
+ opponentLabel.textContent = isTrain ? 'Stockfish (' + trainingRating() + ')' : 'Opponent'
+ for (const clock of clocks) clock.hidden = isTrain
+ onlineView.toggleAttribute('data-train', isTrain)
+}
+trainLevels.addEventListener('change', updateOpponent)
+levelsToggle.addEventListener('click', () => {
+ const expanded = trainLevels.hidden
+ trainLevels.hidden = !expanded
+ levelsToggle.setAttribute('aria-expanded', String(expanded))
+ levelsToggle.querySelector('span').textContent = expanded ? 'Hide Levels' : 'Show Levels'
+})
 function updateView() {
  const isFriend = location.hash === '#online-friend'
  const isTrain = location.hash === '#train'
@@ -700,6 +760,7 @@ function updateView() {
  document.querySelector('#friend-view').hidden = !isFriend
  document.querySelector('#train-view').hidden = !isTrain
  document.title = 'Boardwise · ' + pageName
+ updateOpponent()
  const current = isFriend ? '#online' : location.hash || '#play'
  updateTime()
  for (const link of document.querySelectorAll('.navigation a')) {
@@ -950,6 +1011,7 @@ const panel = document.querySelector('#panel')
 const copy = document.querySelector('#panel-copy')
 const reveal = document.querySelector('#reveal')
 const panels = {
+ 'training-preview': () => ['Train with Stockfish', 'Stockfish (' + trainingRating() + ' Elo) selected. Engine play is unavailable in this preview.'],
  'match-preview': () => ['Start Game', onlineTime.selectedOptions[0].textContent + ' selected. Live matchmaking is unavailable in this preview.'],
  stats: () => ['Stats', 'The sample history includes one win, one draw, and one loss.'],
  profile: () => ['Guest Player', 'This is a placeholder profile for the dashboard.'],
