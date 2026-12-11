@@ -1538,7 +1538,7 @@ document.querySelector('#profile-crop-save').addEventListener('click', async () 
    return
   }
   signedInUser = { ...signedInUser, hasProfilePicture: true }
-  displayProfilePicture('/boardwise/api/profile/picture')
+  displayProfilePicture('/boardwise/api/profile/picture?v=' + Date.now())
   cropDialog.close()
   setAuthFeedback('Profile picture saved to your Boardwise account.')
  } catch (error) {
@@ -1563,7 +1563,7 @@ async function syncLegacyProfilePicture(user, source) {
   localStorage.removeItem(pictureKey(user))
   if (signedInUser?.id === user.id) {
    signedInUser = { ...signedInUser, hasProfilePicture: true }
-   displayProfilePicture('/boardwise/api/profile/picture')
+   displayProfilePicture('/boardwise/api/profile/picture?v=' + Date.now())
   }
  } catch {
   // Keep the legacy image on this browser if it cannot be synced.
