@@ -244,10 +244,10 @@ dialog .btn{margin-top:14px}
 .social-shell .btn{margin:0}
 .social-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .social-row .friend-list-item{min-width:0;white-space:normal;overflow-wrap:anywhere}
-:is(#social-search-results,#social-requests) .social-row{gap:4px;padding:3px;background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow-soft)}
-:is(#social-search-results,#social-requests) .friend-list-item{--button-base:transparent;box-shadow:none}
-:is(#social-search-results,#social-requests) :is(.friend-list-item,.social-actions .btn):focus-visible{outline-offset:-2px}
-:is(#social-search-results,#social-requests) .social-actions .btn{--button-base:var(--hover);min-height:30px}
+:is(#social-friend-list,#social-search-results,#social-requests) .social-row{gap:4px;padding:3px;background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow-soft)}
+:is(#social-friend-list,#social-search-results,#social-requests) .friend-list-item{--button-base:transparent;box-shadow:none}
+:is(#social-friend-list,#social-search-results,#social-requests) :is(.friend-list-item,.social-actions .btn):focus-visible{outline-offset:-2px}
+:is(#social-friend-list,#social-search-results,#social-requests) .social-actions .btn{--button-base:var(--hover);min-height:30px}
 #social-search-results .social-row > .rating{padding-inline:6px;font-size:12px}
 .social-requests-title{font-size:14px;margin:10px 0 6px}
 #social-status:not(:empty){padding:4px;color:var(--muted);font-size:13px}
@@ -1372,9 +1372,14 @@ function showFriendPicker() {
 function chooseFriend(friend) {
  selectedFriend = friend
  friendHeading.textContent = 'Play vs'
- document.querySelector('#friend-avatar').textContent = friend.player[0].toUpperCase()
+ const avatar = document.querySelector('#friend-avatar')
+ if (friend.picture) renderSocialAvatar(avatar, friend.picture)
+ else {
+  avatar.classList.remove('account-picture')
+  avatar.textContent = friend.player[0].toUpperCase()
+ }
  document.querySelector('#friend-name').textContent = friend.player
- document.querySelector('#friend-rating').textContent = '(' + friend.rating + ')'
+ document.querySelector('#friend-rating').textContent = friend.rating ? '(' + friend.rating + ')' : ''
  friendExit.hidden = true
  friendBack.hidden = false
  friendPicker.hidden = true
@@ -1507,7 +1512,18 @@ function socialPerson({ username, createdAt, hasPicture, relationship }, actions
   button.className = 'btn'
   button.textContent = label
   button.setAttribute('aria-label', label + ' ' + username)
-  button.addEventListener('click', () => void updateSocial(action, username, button))
+  if (action === 'challenge') {
+   button.addEventListener('click', () => {
+    socialDialog.close()
+    if (location.hash !== '#online-friend') {
+     location.hash = 'online-friend'
+     updateView()
+    }
+    chooseFriend({ player: username, picture: source })
+   })
+  } else {
+   button.addEventListener('click', () => void updateSocial(action, username, button))
+  }
   controls.append(button)
  }
  if (controls.childElementCount) row.append(controls)
@@ -1529,7 +1545,7 @@ async function refreshSocial() {
  try {
   const { friends, incoming, outgoing } = await accountRequest('/api/social')
   if (version !== socialLoadVersion || !socialDialog.open) return
-  populateSocialList(socialFriends, friends.map(friend => ({ ...friend, relationship: 'friend' })), 'No friends yet.')
+  populateSocialList(socialFriends, friends.map(friend => ({ ...friend, relationship: 'friend' })), 'No friends yet.', [['challenge', 'Challenge']])
   populateSocialList(socialIncoming, incoming, 'No incoming requests.', [['accept', 'Accept'], ['decline', 'Decline']])
   populateSocialList(socialOutgoing, outgoing, 'No sent requests.', [['cancel', 'Cancel']])
   setSocialStatus('')
