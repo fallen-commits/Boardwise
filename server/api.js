@@ -23,7 +23,7 @@ function httpError(status, code, message) {
   return error
 }
 
-async function readJson(request) {
+async function readJson(request, maxBytes = MAX_BODY_BYTES) {
   if (!String(request.headers['content-type'] || '').toLowerCase().includes('application/json')) {
     throw httpError(415, 'json_required', 'This request must use JSON.')
   }
@@ -32,7 +32,7 @@ async function readJson(request) {
   const chunks = []
   for await (const chunk of request) {
     size += chunk.length
-    if (size > MAX_BODY_BYTES) throw httpError(413, 'body_too_large', 'That request is too large.')
+    if (size > maxBytes) throw httpError(413, 'body_too_large', 'That request is too large.')
     chunks.push(chunk)
   }
 
@@ -96,7 +96,7 @@ function requireBrowserRequest(request) {
 }
 
 function publicUser(row) {
-  return { id: row.id, username: row.username, createdAt: row.created_at }
+  return { id: row.id, username: row.username, createdAt: row.created_at, hasPicture: Boolean(row.has_picture) }
 }
 
 async function createSession(client, userId) {
@@ -159,7 +159,7 @@ async function login(request, response) {
 
   const credentials = checked.value
   const found = await queryDatabase(
-    'SELECT id, username, password_hash, created_at FROM users WHERE username_normalized = $1 OR email_normalized = $1 LIMIT 1',
+    'SELECT id, username, password_hash, created_at, profile_picture IS NOT NULL AS has_picture FROM users WHERE username_normalized = $1 OR email_normalized = $1 LIMIT 1',
     [credentials.identifier],
   )
   const user = found.rows[0]
@@ -188,7 +188,7 @@ async function requireSessionUser(request, response) {
   if (!token) throw httpError(401, 'not_authenticated', 'You are not signed in.')
 
   const found = await queryDatabase(
-    'SELECT u.id, u.username, u.created_at FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
+    'SELECT u.id, u.username, u.created_at, u.profile_picture IS NOT NULL AS has_picture FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
     [hashToken(token)],
   )
 
@@ -198,6 +198,40 @@ async function requireSessionUser(request, response) {
   }
 
   return found.rows[0]
+}
+
+async function profilePicture(request, response, method, searchParams) {
+  const user = await requireSessionUser(request, response)
+  if (method === 'GET') {
+    const username = (searchParams.get('username') ?? user.username).toLowerCase()
+    const { rows } = await queryDatabase('SELECT profile_picture FROM users WHERE username_normalized = $1', [username])
+    const source = rows[0]?.profile_picture
+    if (!source) throw httpError(404, 'picture_not_found', 'This account has no profile picture.')
+    const comma = source.indexOf(',')
+    response.setHeader('Content-Type', source.slice(5, source.indexOf(';')))
+    return response.end(Buffer.from(source.slice(comma + 1), 'base64'))
+  }
+
+  if (method !== 'POST') throw httpError(405, 'invalid_method', 'That picture action is unavailable.')
+  requireBrowserRequest(request)
+  const input = await readJson(request, 384 * 1024)
+  const picture = input?.picture
+  if (picture !== null) {
+    const match = typeof picture === 'string' && /^data:image\/(webp|png);base64,([A-Za-z0-9+/]+={0,2})$/.exec(picture)
+    const bytes = match && Buffer.from(match[2], 'base64')
+    const validHeader = match && (match[1] === 'webp'
+      ? bytes.toString('ascii', 0, 4) === 'RIFF' && bytes.toString('ascii', 8, 12) === 'WEBP'
+      : bytes.subarray(0, 8).equals(Buffer.from('89504e470d0a1a0a', 'hex')))
+    if (!validHeader || bytes.toString('base64') !== match[2] || bytes.length > 280 * 1024) {
+      throw httpError(400, 'invalid_picture', 'Choose a supported profile picture and try again.')
+    }
+  }
+  if (picture !== null && input.onlyIfMissing === true) {
+    await queryDatabase('UPDATE users SET profile_picture = $1 WHERE id = $2 AND profile_picture IS NULL', [picture, user.id])
+  } else {
+    await queryDatabase('UPDATE users SET profile_picture = $1 WHERE id = $2', [picture, user.id])
+  }
+  return sendJson(response, 200, { ok: true })
 }
 
 async function socialApi(request, response, route, method, searchParams) {
@@ -354,6 +388,7 @@ async function handle(request, response) {
     if (route === '/api/me' && method === 'GET') {
       return sendJson(response, 200, { user: publicUser(await requireSessionUser(request, response)) })
     }
+    if (route === '/api/profile-picture') return await profilePicture(request, response, method, searchParams)
     if (route === '/api/social' || route === '/api/social/search') {
       return await socialApi(request, response, route, method, searchParams)
     }

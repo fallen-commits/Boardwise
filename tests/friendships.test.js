@@ -8,6 +8,7 @@ import pg from 'pg'
 
 const databaseUrl = process.env.BOARDWISE_TEST_DATABASE_URL
 const empty = { friends: [], incoming: [], outgoing: [] }
+const picture = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ZkAAAAASUVORK5CYII='
 
 test('PostgreSQL friendship API enforces and persists the request lifecycle', {
   skip: databaseUrl ? false : 'Set BOARDWISE_TEST_DATABASE_URL to run PostgreSQL integration tests.',
@@ -44,7 +45,8 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
       })
       return {
         status: response.status,
-        data: await response.json(),
+        data: response.headers.get('content-type')?.startsWith('image/')
+          ? Buffer.from(await response.arrayBuffer()) : await response.json(),
         cookie: response.headers.get('set-cookie')?.split(';')[0],
       }
     }
@@ -87,7 +89,7 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     assert.equal((await act(aliceCookie, 'approve', 'Bob_Test')).status, 400)
 
     const matches = await request('/social/search?q=BOB_', { cookie: aliceCookie })
-    assert.deepEqual(matches.data, { users: [{ username: 'Bob_Test', relationship: 'available' }] })
+    assert.deepEqual(matches.data, { users: [{ username: 'Bob_Test', hasPicture: false, relationship: 'available' }] })
     assert.deepEqual((await request('/social/search?q=alice', { cookie: aliceCookie })).data, { users: [] })
     const simultaneous = await Promise.all([
       act(aliceCookie, 'send', 'Bob_Test', { userId: third.data.user.id }),
@@ -98,8 +100,8 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     const [senderCookie, receiverCookie, senderName, receiverName] = aliceSent
       ? [aliceCookie, bobCookie, 'Alice_Test', 'Bob_Test']
       : [bobCookie, aliceCookie, 'Bob_Test', 'Alice_Test']
-    await expectLists(senderCookie, { outgoing: [{ username: receiverName }] })
-    await expectLists(receiverCookie, { incoming: [{ username: senderName }] })
+    await expectLists(senderCookie, { outgoing: [{ username: receiverName, hasPicture: false }] })
+    await expectLists(receiverCookie, { incoming: [{ username: senderName, hasPicture: false }] })
     assert.equal((await act(senderCookie, 'accept', receiverName)).status, 409)
     assert.equal((await act(receiverCookie, 'cancel', senderName)).status, 409)
     assert.equal((await act(third.cookie, 'accept', senderName)).status, 409)
@@ -114,8 +116,8 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     await logout(bobCookie)
     aliceCookie = await login('Alice_Test')
     bobCookie = await login('Bob_Test')
-    await expectLists(aliceCookie, { outgoing: [{ username: 'Bob_Test' }] })
-    await expectLists(bobCookie, { incoming: [{ username: 'Alice_Test' }] })
+    await expectLists(aliceCookie, { outgoing: [{ username: 'Bob_Test', hasPicture: false }] })
+    await expectLists(bobCookie, { incoming: [{ username: 'Alice_Test', hasPicture: false }] })
     assert.equal((await act(bobCookie, 'accept', 'Alice_Test')).status, 200)
     assert.equal((await act(aliceCookie, 'send', 'Bob_Test')).status, 409)
     assert.equal((await act(bobCookie, 'accept', 'Alice_Test')).status, 409)
@@ -123,8 +125,25 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     await logout(bobCookie)
     aliceCookie = await login('Alice_Test')
     bobCookie = await login('Bob_Test')
-    await expectLists(aliceCookie, { friends: [{ username: 'Bob_Test' }] })
-    await expectLists(bobCookie, { friends: [{ username: 'Alice_Test' }] })
+    await expectLists(aliceCookie, { friends: [{ username: 'Bob_Test', hasPicture: false }] })
+    await expectLists(bobCookie, { friends: [{ username: 'Alice_Test', hasPicture: false }] })
+
+    const avatar = '/profile-picture'
+    assert.equal((await request(avatar + '?username=Bob_Test')).status, 401)
+    assert.equal((await request(avatar, { body: { picture } })).status, 401)
+    assert.equal((await request(avatar, { cookie: bobCookie, csrf: false, body: { picture } })).status, 403)
+    assert.equal((await request(avatar, { cookie: bobCookie, body: { picture: 'data:image/svg+xml;base64,PHN2Zz4=' } })).status, 400)
+    assert.equal((await request(avatar, { cookie: bobCookie, body: { picture, userId: alice.data.user.id } })).status, 200)
+    assert.equal((await request(avatar, { cookie: aliceCookie })).status, 404)
+    await expectLists(aliceCookie, { friends: [{ username: 'Bob_Test', hasPicture: true }] })
+    assert.deepEqual((await request(avatar + '?username=Bob_Test', { cookie: aliceCookie })).data,
+      Buffer.from(picture.split(',')[1], 'base64'))
+    await logout(bobCookie)
+    bobCookie = await login('Bob_Test')
+    assert.equal((await request('/me', { cookie: bobCookie })).data.user.hasPicture, true)
+    assert.equal((await request(avatar, { cookie: bobCookie, body: { picture: null } })).status, 200)
+    assert.equal((await request(avatar + '?username=Bob_Test', { cookie: aliceCookie })).status, 404)
+    await expectLists(aliceCookie, { friends: [{ username: 'Bob_Test', hasPicture: false }] })
 
     const [low, high] = [alice.data.user.id, bob.data.user.id].sort()
     const insert = 'INSERT INTO friendships (user_low, user_high, requested_by) VALUES ($1,$2,$3)'
