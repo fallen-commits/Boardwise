@@ -32,8 +32,8 @@
 :root[data-site-theme=classic-light]{
  color-scheme:light;
  --paper:#f3efe8;--sidebar:#fffcf6;--recessed:#e4ddd3;--hover:#e8e0d5;--field:#e8dfd2;
- --ink:#30251e;--muted:#64584e;--lime:#865b3c;--button-over:#eae0d4;--button-down:#e1d4c5;--rim:#cdbdad;
- --accent-over:#996c4c;--accent-down:#754c30;--accent-rim:#b38c6d;--accent-ink:#fff;
+ --ink:#30251e;--muted:#64584e;--lime:#865b3c;--button-over:#eae0d4;--button-down:#e1d4c5;--rim:#fff;
+ --accent-over:#996c4c;--accent-down:#754c30;--accent-rim:#fff;--start-rim:var(--accent-rim);--accent-ink:#fff;
  --clock-face:#f0debf;--clock-ink:var(--ink);--switch-track:#786c61;
  --result-win:#d9e5d3;--result-loss:#eed6d1;--result-draw:#e9e0d6;--error-ink:#a13229;
 }
@@ -118,7 +118,7 @@ h1,h2{font-size:24px;letter-spacing:-.045em;line-height:1.16;font-weight:800}
  --button-base:var(--lime);--button-hover:var(--accent-over);--button-pressed:var(--accent-down);--button-rim:var(--accent-rim);
  color:var(--accent-ink);
  background-image:linear-gradient(to bottom,rgb(255 255 255 / 5%),rgb(0 0 0 / 12%));
- box-shadow:inset 0 1px rgb(255 255 255 / 24%),0 2px 3px rgb(0 0 0 / 24%);
+ box-shadow:inset 0 1px var(--start-rim,rgb(255 255 255 / 24%)),0 2px 3px rgb(0 0 0 / 24%);
  margin-top:7px;min-height:45px;font-size:15px
 }
 .modes{display:grid;gap:5px;margin-top:auto;padding-top:10px}
@@ -346,7 +346,7 @@ dialog .btn{margin-top:14px}
 .local-game-decision[data-request=draw] .local-decision-actions{justify-content:flex-end}
 .local-decision-actions .btn{min-height:29px;margin:0;padding-inline:8px;font-size:11px}
 .local-decision-actions .resign-confirm{
- --button-base:#8f453e;--button-hover:#a35349;--button-pressed:#763732;--button-rim:#b76d62
+ --button-base:#8f453e;--button-hover:#a35349;--button-pressed:#763732;--button-rim:var(--start-rim,#b76d62)
 }
 .local-game-controls .btn:disabled,.popup-card .btn:disabled{opacity:.45;cursor:default;transform:none}
 .sidebar,.online-panel,.mini-board,.visual-game .chessboard{box-shadow:var(--shadow-raised)}
