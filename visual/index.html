@@ -405,11 +405,24 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
  }
 }
 .auth-form .btn{width:100%;margin:4px 0 0;min-height:39px}
-.auth-account{display:grid;gap:12px}
-.auth-identity{display:flex;align-items:center;gap:9px;padding:9px;background:var(--paper);border-radius:calc(6px * var(--corner-scale))}
-.auth-identity strong,.auth-identity small{display:block}
-.auth-identity small{color:var(--muted);margin-bottom:2px;font-size:11px}
-.auth-account .btn{width:100%;margin:0}
+.auth-dialog[data-profile]{width:min(580px,calc(100vw - 24px));height:min(560px,calc(100dvh - 24px))}
+.auth-dialog[data-profile] .auth-shell{grid-template-rows:auto minmax(0,1fr) auto}
+.auth-account{display:grid;gap:16px}
+.profile-picture{display:grid;justify-items:center;gap:6px}
+.profile-picture .avatar{position:relative;width:86px;height:86px;padding:0;border:0;border-radius:0}
+.profile-picture .avatar .icon{width:38px;height:38px}
+.profile-picture img,#account-avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.avatar:has(img:not([hidden])) > .icon{display:none}
+.profile-bio{display:grid;gap:8px}
+.profile-bio textarea{width:100%;max-width:100%;min-height:68px;resize:vertical;font:inherit;color:var(--ink);background:var(--paper);border:1px solid var(--rim);border-radius:var(--radius);padding:8px 10px}
+.profile-bio-actions{display:flex;justify-content:flex-end;gap:6px}
+.profile-bio-actions .btn{margin:0}
+.profile-details{margin:0;padding:0 12px;background:var(--paper);border-radius:var(--radius)}
+.profile-details > div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px;padding:8px 0}
+.profile-details > div + div{border-top:1px solid var(--rim)}
+.profile-details dt{color:var(--muted);font-size:13px}
+.profile-details dd{display:flex;align-items:center;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
+.auth-account #auth-logout{width:100%;margin:0}
 .auth-feedback{margin:0;padding:8px 16px 12px;color:var(--muted);font-size:12px}
 .auth-feedback:empty{padding:0}
 .auth-feedback[data-error=true]{color:var(--error-ink)}
@@ -545,7 +558,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <header class="dashboard-bar">
    <span class="connection" role="status" title="Browser network status"><span class="connection-dot" aria-hidden="true"></span><span id="connection-text">Connected</span></span>
    <button class="btn start" id="account-button" type="button" aria-label="Create an Account">
-    <span class="avatar" id="account-avatar" hidden><i data-icon="user"></i></span><strong id="account-label">Create an Account</strong>
+    <span class="avatar" id="account-avatar" hidden><i data-icon="user"></i><img id="account-avatar-photo" alt="" hidden></span><strong id="account-label">Create an Account</strong>
    </button>
   </header>
   <div id="dashboard-view">
@@ -701,7 +714,25 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      </form>
     </section>
     <section id="auth-account" class="auth-account" hidden>
-     <div class="auth-identity"><span class="avatar"><i data-icon="user"></i></span><span><small>Signed in as</small><strong id="auth-account-name"></strong></span></div>
+     <div class="profile-picture">
+      <button class="avatar" id="profile-picture-button" type="button" aria-label="Add profile picture">
+       <i data-icon="user"></i><img id="profile-picture-photo" alt="" hidden>
+      </button>
+      <input id="profile-picture-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
+      <button class="btn" id="profile-picture-remove" type="button" hidden>Remove picture</button>
+     </div>
+     <form class="profile-bio" id="profile-bio-form">
+      <label for="profile-bio">Bio</label>
+      <textarea id="profile-bio" rows="2" maxlength="160" placeholder="Write a short bio"></textarea>
+      <div class="profile-bio-actions">
+       <button class="btn" type="reset">Cancel</button>
+       <button class="btn start" type="submit">Save</button>
+      </div>
+     </form>
+     <dl class="profile-details">
+      <div><dt>Join date</dt><dd id="auth-join-date"></dd></div>
+      <div><dt>Username</dt><dd><strong id="auth-account-name"></strong><button class="btn" id="profile-change-username" type="button" aria-label="Change username">Change</button></dd></div>
+     </dl>
      <button class="btn" id="auth-logout" type="button">Log out</button>
     </section>
    </div>
@@ -1368,9 +1399,44 @@ const authRegisterForm = document.querySelector('#auth-register-form')
 const authAccount = document.querySelector('#auth-account')
 const authAccountName = document.querySelector('#auth-account-name')
 const authFeedback = document.querySelector('#auth-feedback')
+const profilePictureButton = document.querySelector('#profile-picture-button')
+const profilePictureInput = document.querySelector('#profile-picture-input')
+const profilePictureRemove = document.querySelector('#profile-picture-remove')
+const profilePhotos = [document.querySelector('#profile-picture-photo'), document.querySelector('#account-avatar-photo')]
+const profileBioForm = document.querySelector('#profile-bio-form')
+const profileBio = document.querySelector('#profile-bio')
+const profileJoinDate = document.querySelector('#auth-join-date')
 let signedInUser = null
+let previewBio = ''
+
+const pictureKey = user => 'boardwise.profile-picture.' + user.id
+
+function displayProfilePicture(source) {
+ for (const photo of profilePhotos) {
+  photo.hidden = !source
+  if (source) photo.src = source
+  else photo.removeAttribute('src')
+ }
+ profilePictureButton.setAttribute('aria-label', source ? 'Change profile picture' : 'Add profile picture')
+ profilePictureRemove.hidden = !source
+}
+
+async function resizeProfilePicture(file) {
+ const image = await createImageBitmap(file)
+ try {
+  const canvas = document.createElement('canvas')
+  const scale = Math.min(1, 256 / Math.max(image.width, image.height))
+  canvas.width = Math.max(1, Math.round(image.width * scale))
+  canvas.height = Math.max(1, Math.round(image.height * scale))
+  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
+  return canvas.toDataURL('image/webp', 0.85)
+ } finally {
+  image.close()
+ }
+}
 
 function setSignedInUser(user) {
+ if (signedInUser?.id !== user?.id) previewBio = ''
  signedInUser = user || null
  authAvatar.hidden = !signedInUser
  authButton.toggleAttribute('data-authenticated', Boolean(signedInUser))
@@ -1378,6 +1444,12 @@ function setSignedInUser(user) {
  authLabel.textContent = signedInUser ? signedInUser.username : 'Create an Account'
  authButton.setAttribute('aria-label', signedInUser ? signedInUser.username + ' account' : 'Create an Account')
  authAccountName.textContent = signedInUser ? signedInUser.username : ''
+ const joined = signedInUser?.createdAt ? new Date(signedInUser.createdAt) : null
+ profileJoinDate.textContent = joined && Number.isFinite(joined.getTime())
+  ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(joined) : 'Unavailable'
+ let photo = null
+ try { if (signedInUser) photo = localStorage.getItem(pictureKey(signedInUser)) } catch { /* Storage is optional. */ }
+ displayProfilePicture(photo)
 }
 
 function setAuthFeedback(message, isError = false) {
@@ -1387,6 +1459,8 @@ function setAuthFeedback(message, isError = false) {
 
 function showAuthMode(mode) {
  const isAccount = mode === 'account'
+ authDialog.toggleAttribute('data-profile', isAccount)
+ if (isAccount) profileBio.value = previewBio
  authTabs.hidden = isAccount
  authAccount.hidden = !isAccount
  authTitle.textContent = isAccount ? 'Your account' : mode === 'register' ? 'Create an Account' : 'Log in to Boardwise'
@@ -1399,6 +1473,56 @@ function showAuthMode(mode) {
  }
  setAuthFeedback('')
 }
+
+profilePictureButton.addEventListener('click', () => profilePictureInput.click())
+profilePictureInput.addEventListener('change', async () => {
+ const file = profilePictureInput.files[0]
+ const user = signedInUser
+ profilePictureInput.value = ''
+ if (!file || !user) return
+ if (!/^image\/(jpeg|png|webp|gif|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) {
+  setAuthFeedback('Choose a supported image under 15 MB.', true)
+  return
+ }
+ profilePictureButton.disabled = true
+ profilePictureRemove.disabled = true
+ try {
+  const source = await resizeProfilePicture(file)
+  if (signedInUser?.id !== user.id) return
+  localStorage.setItem(pictureKey(user), source)
+  displayProfilePicture(source)
+  setAuthFeedback('Profile picture saved on this browser.')
+ } catch {
+  if (signedInUser?.id === user.id) setAuthFeedback('Could not save that picture. Try a different image or check browser storage.', true)
+ } finally {
+  profilePictureButton.disabled = false
+  profilePictureRemove.disabled = false
+ }
+})
+profilePictureRemove.addEventListener('click', () => {
+ if (!signedInUser) return
+ try {
+  localStorage.removeItem(pictureKey(signedInUser))
+  displayProfilePicture(null)
+  profilePictureButton.focus()
+  setAuthFeedback('Profile picture removed.')
+ } catch {
+  setAuthFeedback('Could not remove the picture from browser storage.', true)
+ }
+})
+profileBioForm.addEventListener('submit', event => {
+ event.preventDefault()
+ previewBio = profileBio.value
+ setAuthFeedback('Bio saved for this preview.')
+})
+profileBioForm.addEventListener('reset', event => {
+ event.preventDefault()
+ profileBio.value = previewBio
+ setAuthFeedback('')
+})
+document.querySelector('#profile-change-username').addEventListener('click', () => {
+ setAuthFeedback('Username changes are coming later.')
+})
 
 function openAuthDialog() {
  showAuthMode(signedInUser ? 'account' : 'register')
