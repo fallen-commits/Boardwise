@@ -12,4 +12,4 @@ export const centerOf = (square, flipped) => {
 export const pieceNames = { k: 'king', q: 'queen', r: 'rook', b: 'bishop', n: 'knight', p: 'pawn' }
 export const colorName = color => color === 'w' ? 'White' : 'Black'
 export const pieceArtwork = (piece, set = 'classic') =>
-  set === 'classic' ? `/pieces/${piece.color}${piece.type}.png` : null
+  set === 'classic' ? `${import.meta.env.BASE_URL}pieces/${piece.color}${piece.type}.png` : null
