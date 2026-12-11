@@ -14,7 +14,7 @@
  --accent-over:#fae9ca;--accent-down:#dfc9a6;--accent-rim:#ffefd3;
  --clock-face:#dcd5ca;--switch-track:#514a51;--accent-ink:#30251e;--clock-ink:#e6e3e6;
  --result-win:#414039;--result-loss:#483438;--result-draw:#464044;--error-ink:#ef9b91;
- --lime:#f0debf;--corner-scale:1;--radius:calc(11px * var(--corner-scale));--nav-width:218px;
+ --lime:#f0debf;--corner-scale:0;--radius:calc(11px * var(--corner-scale));--nav-width:218px;
  --shadow-soft:0 1px 3px rgb(12 9 12 / 15%);--shadow-raised:0 2px 5px rgb(12 9 12 / 20%);
  --shadow-float:0 4px 12px rgb(12 9 12 / 24%);
  font-family:Montserrat,system-ui,sans-serif;font-size:15px;
@@ -911,7 +911,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <label class="settings-row">Website theme<select class="online-select" name="siteTheme">
      <option value="classic">Classic</option><option value="classic-light">Classic Light</option><option value="ocean">Ocean</option><option value="forest">Forest</option>
     </select></label>
-    <label class="settings-row">Rounded corners<input type="range" name="cornerRadius" min="0" max="24" value="11"></label>
+    <label class="settings-row">Rounded corners<input type="range" name="cornerRadius" min="0" max="24" value="0"></label>
    </section>
   </div>
   <footer class="settings-actions">
@@ -1177,7 +1177,7 @@ const settingsPreview = document.querySelector('.settings-preview')
 const settingsBody = settingsDialog.querySelector('.settings-body')
 const resetSettingsTab = wireTabs(settingsDialog.querySelector('.settings-tabs'), () => { settingsBody.scrollTop = 0 })
 const settingsDefaults = {
- siteTheme: 'classic', cornerRadius: '11', pieces: 'classic', theme: 'graphite', coordinates: 'inside', flipped: false,
+ siteTheme: 'classic', cornerRadius: '0', pieces: 'classic', theme: 'graphite', coordinates: 'inside', flipped: false,
  defaultTime: '5', reviewHighlight: true, automaticAnalysis: false, gameChat: true,
  confirmResignOrDraw: true, confirmMoves: false, lowTimeWarning: true, victoryConfetti: true,
  engine: 'stockfish', analysisTime: '5', analysisLines: '3'
@@ -1207,7 +1207,7 @@ function drawConfiguredBoard(board, config, { rows = 8, highlight = true } = {})
 }
 function applyLook({ siteTheme, cornerRadius }) {
  document.documentElement.dataset.siteTheme = siteTheme
- document.documentElement.style.setProperty('--corner-scale', Number(cornerRadius) / Number(settingsDefaults.cornerRadius))
+ document.documentElement.style.setProperty('--corner-scale', Number(cornerRadius) / 11)
 }
 function applySettings() {
  applyLook(settings)
