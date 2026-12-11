@@ -72,8 +72,6 @@ h1,h2,h3,p{margin:0}
 .search input:focus-visible{outline:0}
 .search input::placeholder{color:var(--ink)}
 .search .icon{width:18px;height:18px}
-.search-results{display:grid;gap:3px;padding:4px 0}
-.search-results:empty{display:none}
 .profile{display:flex;align-items:center;gap:8px;border:0;background:none;color:inherit;padding:3px 7px 3px 3px;white-space:nowrap}
 .avatar{width:36px;height:36px;display:grid;place-items:center;background:#efdbc0;color:#352a22;flex:none}
 .avatar,.friend-avatar{border-radius:0}
@@ -152,7 +150,7 @@ td:last-child,th:last-child{padding-right:15px;text-align:right}
 .opponent{display:flex;align-items:center;gap:9px;font-weight:800}
 .opponent .avatar{width:29px;height:29px;background:#484045;color:var(--ink)}
 .opponent .icon{width:17px;height:17px}
-.rating{color:var(--muted);font-weight:650;font-variant-numeric:tabular-nums}.search-results .rating{margin-left:auto}
+.rating{color:var(--muted);font-weight:650;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;border-radius:calc(4px * var(--corner-scale));padding:2px 6px;font-size:12px;font-weight:800;background:var(--result-win);color:var(--ink)}
 .pill.loss{background:var(--result-loss);color:var(--ink)}.pill.draw{background:var(--result-draw);color:var(--ink)}
 .history .btn{display:inline-flex;min-height:30px;padding:3px 8px}
@@ -164,11 +162,7 @@ dialog p{color:var(--muted);line-height:1.6}
 dialog .btn{margin-top:14px}
 @media(max-width:1120px){:root{--nav-width:193px}main{padding-inline:23px}.cards{gap:9px}.play-card{padding:12px}.feature-copy{padding:9px}.feature-visual{padding:9px}.modes .btn{min-height:33px}.feature-visual{flex:1}.feature-copy{flex:0}}
 @media(max-width:920px){.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.feature-visual{flex:1}.feature-copy{flex:0}}
-@media(max-width:660px){:root{--nav-width:57px}.sidebar{padding:16px 6px 8px}.brand{margin:0 auto 16px}.brand-word,.nav-item span:not(.icon),.search input::placeholder{font-size:0}.brand-word{display:none}.navigation{gap:2px}.nav-item{padding:8px;justify-content:center;min-height:37px;position:relative}.nav-item .icon{width:20px;height:20px}.nav-item>span:not(.icon){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.search{padding-inline:5px;gap:2px}.search .icon{width:15px;height:15px}.search input{font-size:12px}.search-results{min-width:0}.search-results .nav-item{justify-content:start}.profile{padding:3px 4px}.profile .avatar{width:30px;height:30px}.utility{display:grid;justify-content:center;padding-inline:0}.utility .icon-button{height:31px}.utility .icon{width:18px;height:18px}.sidebar-bottom{padding-top:12px}main{padding:18px 11px}.dashboard-bar{margin-bottom:10px}.profile strong{font-size:12px}.cards{gap:9px}.play-card{padding:10px}.feature-visual{padding:7px}.feature-copy{padding:8px}.feature h3{font-size:14px}.history{margin-top:13px}.history-head{padding:10px}}
-@media(max-width:660px){
- .sidebar:has(.search:focus-within),.sidebar:has(.search-results:not(:empty)){width:190px;padding-inline:12px;box-shadow:var(--shadow-float)}
- .sidebar:has(.search:focus-within) .search input::placeholder,.sidebar:has(.search-results:not(:empty)) .search input::placeholder{font-size:12px}
-}
+@media(max-width:660px){:root{--nav-width:57px}.sidebar{padding:16px 6px 8px}.brand{margin:0 auto 16px}.brand-word,.nav-item span:not(.icon),.search input::placeholder{font-size:0}.brand-word{display:none}.navigation{gap:2px}.nav-item{padding:8px;justify-content:center;min-height:37px;position:relative}.nav-item .icon{width:20px;height:20px}.nav-item>span:not(.icon){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.search{padding-inline:5px;gap:2px}.search .icon{width:15px;height:15px}.search input{font-size:12px}.profile{padding:3px 4px}.profile .avatar{width:30px;height:30px}.utility{display:grid;justify-content:center;padding-inline:0}.utility .icon-button{height:31px}.utility .icon{width:18px;height:18px}.sidebar-bottom{padding-top:12px}main{padding:18px 11px}.dashboard-bar{margin-bottom:10px}.profile strong{font-size:12px}.cards{gap:9px}.play-card{padding:10px}.feature-visual{padding:7px}.feature-copy{padding:8px}.feature h3{font-size:14px}.history{margin-top:13px}.history-head{padding:10px}}
 @media(max-width:410px){.cards{grid-template-columns:1fr}.feature-visual{padding:11px}.feature-copy{padding:10px}}
 .online-view{
  --game-board-size:clamp(320px,calc(100dvh - 185px),520px);
@@ -590,8 +584,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <a class="nav-item" href="#history" title="Game History"><i data-icon="history"></i><span>Game History</span></a>
  </nav>
  <div class="sidebar-bottom">
-  <div class="search-results" id="search-results" aria-live="polite"></div>
-  <label class="search"><i data-icon="search"></i><input type="search" id="search" aria-label="Search players" placeholder="Search" autocomplete="off"></label>
   <div class="utility">
    <button class="icon-button" data-settings aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
    <button class="icon-button" data-open="messages" aria-label="Messages" title="Messages"><i data-icon="message"></i></button>
@@ -1650,11 +1642,6 @@ document.addEventListener('click', event => {
  copy.textContent = description
  reveal.hidden = button.dataset.open !== 'puzzle'
  panel.querySelector('footer .start').textContent = reveal.hidden ? 'Done' : 'Close'
- if (button.dataset.open === 'player' && button.closest('#search-results')) {
-  search.value = ''
-  search.focus()
-  results.replaceChildren()
- }
  panel.toggleAttribute('data-tilt-card', ['messages', 'stats'].includes(button.dataset.open))
  if (!panel.open) panel.showModal()
 })
@@ -1665,34 +1652,6 @@ reveal.addEventListener('click', () => {
 document.querySelector('#history-filter').addEventListener('change', event => {
  for (const row of document.querySelectorAll('tr[data-mode]')) row.hidden = event.target.value !== 'all' && row.dataset.mode !== event.target.value
 })
-const search = document.querySelector('#search')
-const results = document.querySelector('#search-results')
-search.addEventListener('input', () => {
- results.replaceChildren()
- const query = search.value.trim().toLowerCase()
- if (!query) return
- const players = [...document.querySelectorAll('tbody tr[data-player]')].map(row => row.dataset)
- const matches = players.filter(({ player }) => player.toLowerCase().includes(query))
- if (!matches.length) results.textContent = 'No matching players'
- for (const { player, rating } of matches) {
-  const result = document.createElement('button')
-  result.type = 'button'
-  result.className = 'nav-item'
-  result.dataset.open = 'player'
-  result.dataset.player = player
-  result.dataset.rating = rating
-  result.append(player)
-  const elo = document.createElement('span')
-  elo.className = 'rating'
-  elo.textContent = rating
-  result.append(elo)
-  results.append(result)
- }
-})
-search.addEventListener('keydown', event => {
- if (event.key === 'Escape') { search.value = ''; results.replaceChildren() }
-})
-
 const authDialog = document.querySelector('#auth-dialog')
 const authButton = document.querySelector('#account-button')
 const authLabel = document.querySelector('#account-label')
