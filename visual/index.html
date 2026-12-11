@@ -1649,6 +1649,7 @@ const socialSearch = document.querySelector('#social-search')
 const socialSearchButton = document.querySelector('#social-search-button')
 const socialResults = document.querySelector('#social-search-results')
 let socialLoadVersion = 0
+let socialLoaded = false
 let socialSearchVersion = 0
 let socialMutation = false
 const resetSocialTab = wireTabs(socialDialog.querySelector('.social-tabs'), () => {
@@ -1713,10 +1714,12 @@ async function refreshSocial() {
   setSocialStatus('Sign in to see friends and requests.')
   return
  }
- setSocialStatus('Loading friends and requests…')
+ if (!socialLoaded) setSocialStatus('Loading friends and requests…')
+ else setSocialStatus('')
  try {
   const { friends, incoming, outgoing } = await accountRequest('/api/social')
   if (version !== socialLoadVersion || !socialDialog.open) return
+  socialLoaded = true
   populateSocialList(socialFriends, friends.map(friend => ({ ...friend, relationship: 'friend' })), 'No friends yet.', [['challenge', 'Challenge']])
   populateSocialList(socialIncoming, incoming, 'No incoming requests.', [['accept', 'Accept'], ['decline', 'Decline']])
   populateSocialList(socialOutgoing, outgoing, 'No sent requests.', [['cancel', 'Cancel']])
@@ -1798,7 +1801,7 @@ socialDialog.addEventListener('close', () => {
 })
 document.querySelector('#open-social').addEventListener('click', () => {
  resetSocialTab()
- for (const list of [socialFriends, socialIncoming, socialOutgoing, socialResults]) list.replaceChildren()
+ socialResults.replaceChildren()
  socialResults.hidden = true
  socialSearch.value = ''
  socialSearch.disabled = socialSearchButton.disabled = !signedInUser
@@ -2015,7 +2018,14 @@ async function syncLocalPicture(user) {
 }
 
 function setSignedInUser(user) {
- signedInUser = user || null
+ const nextUser = user || null
+ if (signedInUser?.id !== nextUser?.id) {
+  socialLoaded = false
+  for (const list of [socialFriends, socialIncoming, socialOutgoing, socialResults]) list.replaceChildren()
+  socialResults.hidden = true
+  setSocialStatus('')
+ }
+ signedInUser = nextUser
  friendPlayRevision++
  friendPlaySnapshot = ''
  friendPlayCheckedAt = 0
@@ -2025,8 +2035,8 @@ function setSignedInUser(user) {
  renderFriendInvites([])
  void refreshFriendPlay()
  if (socialDialog.open) {
-  for (const list of [socialFriends, socialIncoming, socialOutgoing, socialResults]) list.replaceChildren()
   socialSearchVersion++
+  socialResults.replaceChildren()
   socialResults.hidden = true
   socialSearch.disabled = socialSearchButton.disabled = !signedInUser
   void refreshSocial()
