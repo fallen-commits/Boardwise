@@ -39,7 +39,7 @@ function VisualGame({ appearance }) {
       const order = appearance.flipped ? players : ['b', 'w']
       clocks.forEach((clock, index) => {
         const color = order[index]
-        clock.textContent = formatClock(remaining[color]).replace(/^0(?=\d:)/, '')
+        clock.querySelector('.online-clock-time').textContent = formatClock(remaining[color]).replace(/^0(?=\d:)/, '')
         clock.setAttribute('aria-label', colorName(color) + ' time')
       })
     }
