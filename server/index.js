@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url'
 import { authApi } from './api.js'
 import { closeDatabase } from './db.js'
 
-const distributionDirectory = fileURLToPath(new URL('../dist/', import.meta.url))
+const distributionDirectory = path.resolve(fileURLToPath(new URL('../dist/', import.meta.url)))
 const port = Number.parseInt(process.env.PORT || '8080', 10)
 
 const contentTypes = {
@@ -41,8 +41,8 @@ async function serveStatic(request, response) {
     return
   }
 
-  if (pathname === '/') pathname = '/index.html'
-  if (pathname.endsWith('/')) pathname += 'index.html'
+  if (pathname === '/') pathname = '/visual/index.html'
+  else if (pathname.endsWith('/')) pathname += 'index.html'
 
   const target = path.resolve(distributionDirectory, '.' + pathname)
   if (target !== distributionDirectory && !target.startsWith(distributionDirectory + path.sep)) {
@@ -71,9 +71,17 @@ async function serveStatic(request, response) {
 }
 
 const server = createServer((request, response) => {
-  if (request.url && request.url.startsWith('/api/')) {
-    return authApi(request, response, () => serveStatic(request, response))
+  const url = new URL(request.url || '/', 'http://localhost')
+
+  if (url.pathname === '/boardwise' || url.pathname.startsWith('/boardwise/')) {
+    url.pathname = url.pathname.slice('/boardwise'.length) || '/'
+    request.url = url.pathname + url.search
+
+    if (url.pathname.startsWith('/api/')) {
+      return authApi(request, response, () => serveStatic(request, response))
+    }
   }
+
   void serveStatic(request, response)
 })
 

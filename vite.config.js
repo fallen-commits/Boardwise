@@ -5,6 +5,7 @@ import { authApi } from './server/api.js'
 const page = path => fileURLToPath(new URL(path, import.meta.url))
 
 export default defineConfig({
+  base: '/boardwise/',
   esbuild: { jsx: 'automatic' },
   plugins: [{
     name: 'boardwise-auth-api',

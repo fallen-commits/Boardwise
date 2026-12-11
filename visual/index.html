@@ -1306,7 +1306,7 @@ async function accountRequest(url, method = 'GET', body = undefined) {
 
  let response
  try {
-  response = await fetch(url, {
+  response = await fetch(`/boardwise${url}`, {
    method,
    credentials: 'same-origin',
    headers,
