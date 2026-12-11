@@ -420,8 +420,8 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 .profile-details dd{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
 #auth-join-date{font-size:12px}
 #profile-change-username{min-height:29px;flex:none;margin:0}
-.profile-ratings{display:grid;gap:6px;margin:0;padding:0;list-style:none}
-.profile-ratings li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 12px;background:var(--paper);border-radius:var(--radius)}
+.profile-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
+.profile-ratings li{display:grid;align-content:center;gap:6px;min-height:112px;padding:16px 4px;text-align:center;background:var(--paper);border-radius:var(--radius)}
 .profile-ratings strong{font-size:13px}
 .profile-ratings small{color:var(--muted);font-variant-numeric:tabular-nums}
 .profile-crop-dialog{width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
