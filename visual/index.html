@@ -765,7 +765,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button class="btn start" type="submit">Import profile</button>
   </form>
  </dialog>
- <dialog id="profile-crop-dialog" class="profile-crop-dialog" aria-labelledby="profile-crop-title">
+ <dialog data-tilt-card id="profile-crop-dialog" class="profile-crop-dialog" aria-labelledby="profile-crop-title">
   <header class="settings-header">
    <h2 id="profile-crop-title">Crop profile picture</h2>
    <button class="icon-button" id="profile-crop-close" type="button" aria-label="Cancel crop"><i data-icon="close"></i></button>
@@ -1804,7 +1804,7 @@ function resetTilt(card) {
 document.addEventListener('pointermove', event => {
  if (event.pointerType !== 'mouse' || !allowCardMotion.matches) return
  const card = event.target.closest('[data-tilt-card]')
- if (!card) return
+ if (!card || (card === cropDialog && event.buttons)) return
  const { left, top, width, height } = card.getBoundingClientRect()
  const x = (event.clientX - left) / width * 2 - 1
  const y = (event.clientY - top) / height * 2 - 1
