@@ -408,18 +408,19 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 .auth-dialog[data-profile]{width:min(580px,calc(100vw - 24px));height:min(560px,calc(100dvh - 24px))}
 .auth-dialog[data-profile] .auth-shell{grid-template-rows:auto minmax(0,1fr) auto}
 .auth-account{display:grid;gap:16px}
+.profile-summary{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:start;gap:clamp(10px,3vw,20px);padding:12px;background:var(--paper);border-radius:var(--radius)}
 .profile-picture{display:grid;justify-items:center;gap:3px}
-.profile-picture .avatar{position:relative;width:116px;height:116px;padding:0;border:0;border-radius:0}
+.profile-picture .avatar{position:relative;width:clamp(72px,23vw,116px);aspect-ratio:1;padding:0;border:0;border-radius:0}
 .profile-picture .avatar .icon{width:48px;height:48px}
 #profile-picture-remove{background:none;border:0;padding:3px 4px;color:var(--muted);font-size:12px;text-decoration:underline;text-underline-offset:2px}
 #profile-picture-remove:hover{color:var(--ink)}
 .profile-picture img,#account-avatar img{width:100%;height:100%;object-fit:cover;display:block}
 .avatar:has(img:not([hidden])) > .icon{display:none}
-.profile-details{margin:0;padding:0 12px;background:var(--paper);border-radius:var(--radius)}
-.profile-details > div{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:12px;padding:8px 0}
+.profile-details{min-width:0;margin:0}
+.profile-details > div{display:grid;gap:4px;padding:6px 0}
 .profile-details > div + div{border-top:1px solid var(--rim)}
 .profile-details dt{color:var(--muted);font-size:13px}
-.profile-details dd{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
+.profile-details dd{display:flex;align-items:center;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
 #auth-join-date{font-size:12px}
 #profile-change-username{min-height:29px;flex:none;margin:0}
 .profile-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
@@ -727,17 +728,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      </form>
     </section>
     <section id="auth-account" class="auth-account" hidden>
-     <div class="profile-picture">
-      <button class="avatar" id="profile-picture-button" type="button" aria-label="Add profile picture">
-       <i data-icon="user"></i><img id="profile-picture-photo" alt="" hidden>
-      </button>
-      <input id="profile-picture-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
-      <button id="profile-picture-remove" type="button" hidden>Remove picture</button>
+     <div class="profile-summary">
+      <div class="profile-picture">
+       <button class="avatar" id="profile-picture-button" type="button" aria-label="Add profile picture">
+        <i data-icon="user"></i><img id="profile-picture-photo" alt="" hidden>
+       </button>
+       <input id="profile-picture-input" type="file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" hidden>
+       <button id="profile-picture-remove" type="button" hidden>Remove picture</button>
+      </div>
+      <dl class="profile-details">
+       <div><dt>Join date</dt><dd id="auth-join-date"></dd></div>
+       <div><dt>Username</dt><dd><strong id="auth-account-name"></strong><button class="btn" id="profile-change-username" type="button" aria-label="Change username">Change</button></dd></div>
+      </dl>
      </div>
-     <dl class="profile-details">
-      <div><dt>Join date</dt><dd id="auth-join-date"></dd></div>
-      <div><dt>Username</dt><dd><strong id="auth-account-name"></strong><button class="btn" id="profile-change-username" type="button" aria-label="Change username">Change</button></dd></div>
-     </dl>
      <ul class="profile-ratings" aria-label="Rating previews">
       <li><strong>Bullet</strong><span>800 Elo</span><small>0-0</small></li>
       <li><strong>Blitz</strong><span>800 Elo</span><small>0-0</small></li>
