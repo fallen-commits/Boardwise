@@ -10,6 +10,7 @@ import { position } from './core/game.js'
 import { LiveGamePanel } from './features/LiveGamePanel.jsx'
 import { CapturedPieces } from './features/Players.jsx'
 import { useGame } from './features/useGame.js'
+import { OnlineFriendBoard } from './OnlineFriendBoard.jsx'
 import './board.css'
 
 const players = ['w', 'b']
@@ -22,6 +23,8 @@ const start = document.querySelector('#online-new [data-open=match-preview]')
 const captureSlots = [...document.querySelectorAll('.online-player-captures')]
 const clocks = [...document.querySelectorAll('.online-clock')]
 const root = createRoot(mount)
+const friendMount = document.querySelector('#online-friend-board')
+const friendRoot = createRoot(friendMount)
 let gameNumber = 0
 let initialControl
 
@@ -159,16 +162,19 @@ function VisualGame({ appearance, victoryConfetti }) {
   </>
 }
 
-function render() {
+function boardAppearance() {
   const colors = getComputedStyle(preview)
-  const appearance = {
+  return {
     squareColors: { light: colors.getPropertyValue('--light').trim(), dark: colors.getPropertyValue('--dark').trim() },
     flipped: mount.dataset.flipped === 'true',
     coordinates: mount.dataset.coordinates === 'inside',
     set: mount.dataset.pieces,
     theme: 'visual',
   }
-  root.render(<VisualGame key={gameNumber} appearance={appearance} victoryConfetti={mount.dataset.victoryConfetti === 'true'} />)
+}
+
+function render() {
+  root.render(<VisualGame key={gameNumber} appearance={boardAppearance()} victoryConfetti={mount.dataset.victoryConfetti === 'true'} />)
 }
 
 function startLocalGame() {
@@ -191,4 +197,16 @@ if (mount.dataset.startRequested === 'true') startLocalGame()
 mount.addEventListener('board-appearance', () => {
   if (gameNumber) render()
 })
+function renderFriendBoard() {
+  const game = friendMount.game
+  friendRoot.render(game ? <OnlineFriendBoard key={game.id} game={game} mount={friendMount}
+    appearance={boardAppearance()} onMove={move => {
+      friendMount.dispatchEvent(new CustomEvent('friend-move', { detail: move }))
+      return true
+    }} /> : null)
+}
+
+friendMount.addEventListener('friend-game', renderFriendBoard)
+mount.addEventListener('board-appearance', renderFriendBoard)
+renderFriendBoard()
 document.querySelector('.online-panel-footer > span').textContent = 'Local two-player'

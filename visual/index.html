@@ -176,7 +176,7 @@ dialog .btn{margin-top:14px}
 .online-player-label{min-width:0;display:grid;gap:3px}
 .online-player-rating{font-size:.8rem}
 .online-player-captures:empty,
-.online-board-wrap:has(#visual-game[hidden]) :is(.online-player-captures,.online-player-rating){display:none}
+.online-board-wrap:not(:has(#visual-game:not([hidden]),#online-friend-board:not([hidden]))) :is(.online-player-captures,.online-player-rating){display:none}
 .online-clock{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-left:auto;min-width:90px;background:var(--sidebar);border-radius:calc(5px * var(--corner-scale));padding:5px 10px;color:var(--clock-ink);font-size:21px;font-weight:400;font-variant-numeric:tabular-nums}
 .online-clock .icon{width:16px;height:16px}
 .online-player.guest .online-clock{background:var(--clock-face);color:#2a2624}
@@ -216,7 +216,7 @@ dialog .btn{margin-top:14px}
 .online-panel-footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 13px;color:var(--muted);font-size:12px}
 .online-panel-footer .icon-button{width:34px;height:34px}
 .online-panel :is(.btn,.challenge-field,.settings-row,.friend-side span,.friend-side legend){font-size:14px}
-.online-panel :is(.online-tab,.online-panel-footer,.friend-code,.friend-feedback){font-size:13px}
+.online-panel :is(.online-tab,.online-panel-footer,.friend-feedback){font-size:13px}
 .online-panel .online-tab{min-height:60px}
 .online-list{display:grid;gap:6px}
 .online-friend{justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere}
@@ -322,8 +322,7 @@ dialog .btn{margin-top:14px}
 .friend-side input:focus-visible+span{outline:2px solid var(--lime);outline-offset:2px}
 .friend-actions{margin-top:auto;display:grid;gap:6px;padding-top:6px}
 .friend-actions .start{margin:0}
-.friend-code,.friend-feedback{display:block;font-size:12px;color:var(--muted);line-height:1.45}
-.friend-code{padding:5px 7px;background:var(--paper);border-radius:calc(5px * var(--corner-scale));font-variant-numeric:tabular-nums}
+.friend-feedback{display:block;font-size:12px;color:var(--muted);line-height:1.45}
 .visual-game{
  --radius-sm:calc(4px * var(--corner-scale));--space-1:4px;--space-2:8px;--layer-focus:3;--layer-overlay:5;
  --weight-bold:700;--weight-medium:400;--mono:system-ui;--feedback:150ms;--move-duration:175ms;
@@ -391,7 +390,7 @@ dialog .btn{margin-top:14px}
 .sidebar,.online-panel,.mini-board,.visual-game .chessboard{box-shadow:var(--shadow-raised)}
 .search,.avatar,.friend-avatar,.online-clock,.history-head select,.online-select,
 .challenge-field input,.settings-switch,.online-entry,.train-engine,.train-level-option,
-.friend-side span,.friend-code,.pill,.nav-item[aria-current="page"],.online-tabs:not(.sliding-tabs) .online-tab[aria-selected=true]{
+.friend-side span,.pill,.nav-item[aria-current="page"],.online-tabs:not(.sliding-tabs) .online-tab[aria-selected=true]{
  box-shadow:var(--shadow-soft)
 }
 
@@ -595,6 +594,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
  <div class="workspace">
   <header class="dashboard-bar">
    <span class="connection" role="status" title="Browser network status"><span class="connection-dot" aria-hidden="true"></span><span id="connection-text">Connected</span></span>
+   <a class="btn" href="#online-friend" id="friend-challenge-notice" hidden>Friend challenge</a>
    <button class="btn start" id="account-button" type="button" aria-label="Create an Account">
     <span class="avatar account-picture" id="account-avatar" hidden><img id="account-avatar-photo" alt="" hidden></span><strong id="account-label">Create an Account</strong>
    </button>
@@ -648,6 +648,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </div>
     <div class="mini-board online-board" data-position="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" role="img" aria-label="Chess starting position, White at the bottom"></div>
     <div class="visual-game" id="visual-game" hidden></div>
+    <div class="visual-game" id="online-friend-board" hidden></div>
     <div class="online-player guest">
      <span class="avatar"><i data-icon="user"></i></span><div class="online-player-label"><div class="online-player-name"><strong id="guest-label">Guest Player</strong> <span class="rating online-player-rating" aria-label="Placeholder Elo: 800">(800)</span></div><div class="online-player-captures"></div></div>
      <output class="online-clock" aria-live="off" aria-label="Your time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
@@ -672,7 +673,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      </div>
     </div>
     <div class="online-panel-body" id="online-games" role="tabpanel" aria-labelledby="tab-games" hidden><div class="online-list" id="online-game-list" aria-label="Games"></div></div>
-    <div class="online-panel-body" id="online-friends" role="tabpanel" aria-labelledby="tab-friends" hidden><div class="online-list" id="online-friend-list" aria-label="Friends"></div></div>
+    <div class="online-panel-body" id="online-friends" role="tabpanel" aria-labelledby="tab-friends" hidden><a class="btn" href="#online-friend" id="online-friend-invites" hidden>Friend challenges</a><div class="online-list" id="online-friend-list" aria-label="Friends"></div></div>
     <footer class="online-panel-footer"><button type="button" class="icon-button" data-open="messages" aria-label="Messages" title="Messages"><i data-icon="message"></i></button><span>Online preview</span></footer>
     </div>
     <section class="friend-view" id="friend-view" aria-label="Play a Friend" hidden>
@@ -681,6 +682,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <button class="icon-button" id="friend-back" type="button" aria-label="Back to friends" hidden><i data-icon="back"></i></button>
       <h2 id="friend-heading" tabindex="-1">Play a Friend</h2>
      </header>
+     <div id="friend-invites" class="online-list" aria-label="Friend challenges"></div>
+     <p id="friend-play-status" class="friend-feedback" role="status" hidden></p>
+     <div id="friend-match-controls" class="friend-actions" hidden>
+      <button type="button" class="btn" id="friend-resign">Resign</button>
+      <button type="button" class="btn" id="friend-match-back">Back to friends</button>
+     </div>
      <div id="friend-picker" class="friend-picker">
       <label class="search friend-search"><i data-icon="search"></i><input id="friend-search" aria-label="Search friends" type="search" placeholder="Search friends" autocomplete="off"></label>
       <div class="online-list" id="friend-list" aria-live="polite"></div>
@@ -700,8 +707,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </fieldset>
       <div class="friend-actions">
        <button type="submit" class="btn start">Send Challenge</button>
-       <button type="button" class="btn" id="challenge-code-toggle" aria-pressed="false" aria-controls="friend-code">Challenge Code</button>
-       <output id="friend-code" class="friend-code" hidden></output>
        <p id="friend-feedback" class="friend-feedback" role="status" hidden></p>
       </div>
      </form>
@@ -1039,12 +1044,13 @@ function updateTime() {
  const friendTime = document.querySelector('#friend-challenge select[name=time]')
  const boardTime = location.hash === '#online-friend' && !friendTime.form.hidden && friendTime.value ? friendTime.value : base
  const localActive = location.hash === '#online' && document.querySelector('#visual-game').dataset.active === 'true'
- if (!localActive) clocks.forEach((clock, index) => {
+ if (!localActive && document.querySelector('#online-friend-board').hidden) clocks.forEach((clock, index) => {
   clock.querySelector('.online-clock-time').textContent = boardTime + ':00'
   clock.removeAttribute('data-low-time')
   clock.setAttribute('aria-label', index === 0 ? 'Opponent time' : 'Your time')
  })
  for (const button of timeButtons) button.setAttribute('aria-pressed', String(button.dataset.minutes === onlineTime.value))
+ onlineTime.dispatchEvent(new Event('boardwise-time-updated'))
 }
 onlineTime.addEventListener('change', updateTime)
 onlineSpeed.addEventListener('change', () => setOnlineTime())
@@ -1128,11 +1134,15 @@ function updateOpponent() {
  const isTrain = location.hash === '#train'
  const mount = document.querySelector('#visual-game')
  const localActive = location.hash === '#online' && mount.dataset.active === 'true'
+ const remoteBoard = document.querySelector('#online-friend-board')
+ const match = location.hash === '#online-friend' ? remoteBoard.game : null
  const flipped = mount.dataset.flipped === 'true'
- opponentLabel.textContent = isTrain ? 'Stockfish (' + trainingRating() + ')' : localActive ? (flipped ? 'White' : 'Black') : 'Opponent'
- document.querySelector('#guest-label').textContent = localActive ? (flipped ? 'Black' : 'White') : 'Guest Player'
+ opponentLabel.textContent = match ? (match.incoming ? match.challenger : match.opponent) : isTrain ? 'Stockfish (' + trainingRating() + ')' : localActive ? (flipped ? 'White' : 'Black') : 'Opponent'
+ document.querySelector('#guest-label').textContent = match ? (match.incoming ? match.opponent : match.challenger) : localActive ? (flipped ? 'Black' : 'White') : 'Guest Player'
  mount.hidden = !localActive
- document.querySelector('.online-board').hidden = localActive
+ remoteBoard.hidden = !match
+ document.querySelector('.online-board').hidden = localActive || Boolean(match)
+ for (const rating of document.querySelectorAll('.online-player-rating')) rating.hidden = Boolean(match)
  for (const clock of clocks) clock.hidden = isTrain
 }
 trainLevels.addEventListener('change', updateOpponent)
@@ -1314,22 +1324,8 @@ function showEmptyList(list, message) {
  empty.textContent = message
  list.append(empty)
 }
-if (!playerRows.length) {
- showEmptyList(onlineGameList, 'No games yet.')
- showEmptyList(onlineFriendList, 'No friends yet.')
-}
-for (const row of playerRows) {
- addOnlineGame(onlineGameList, row)
- const { player, rating } = row.dataset
- const button = document.createElement('button')
- button.type = 'button'
- button.className = 'btn online-friend'
- button.dataset.open = 'player'
- button.dataset.player = player
- button.dataset.rating = rating
- button.textContent = player + ' (' + rating + ')'
- onlineFriendList.append(button)
-}
+if (!playerRows.length) showEmptyList(onlineGameList, 'No games yet.')
+for (const row of playerRows) addOnlineGame(onlineGameList, row)
 const friendSearch = document.querySelector('#friend-search')
 const friendList = document.querySelector('#friend-list')
 const friendPicker = document.querySelector('#friend-picker')
@@ -1337,16 +1333,22 @@ const friendForm = document.querySelector('#friend-challenge')
 const friendHeading = document.querySelector('#friend-heading')
 const friendBack = document.querySelector('#friend-back')
 const friendExit = document.querySelector('#friend-exit')
-const codeToggle = document.querySelector('#challenge-code-toggle')
-const codeOutput = document.querySelector('#friend-code')
 const friendFeedback = document.querySelector('#friend-feedback')
-const friends = playerRows.map(row => row.dataset)
+const friendBoard = document.querySelector('#online-friend-board')
+const friendInvites = document.querySelector('#friend-invites')
+const friendPlayStatus = document.querySelector('#friend-play-status')
+const friendMatchControls = document.querySelector('#friend-match-controls')
+const friendResign = document.querySelector('#friend-resign')
+let friends = []
 let selectedFriend
+let watchedGame
+let friendPlayBusy = false
+let friendPlayReading = false
+let friendPlayRevision = 0
+let friendPlaySnapshot = ''
+let friendPlayCheckedAt = 0
 
 function hideChallengeSummary() {
- codeToggle.setAttribute('aria-pressed', 'false')
- codeOutput.hidden = true
- codeOutput.textContent = ''
  friendFeedback.hidden = true
 }
 
@@ -1427,13 +1429,13 @@ function createFriendButton(friend) {
 
 function renderFriends() {
  const query = friendSearch.value.trim().toLowerCase()
- const matches = friends.filter(friend => friend.player.toLowerCase().includes(query))
+ const matches = friends.filter(friend => friend.username.toLowerCase().includes(query))
  friendList.replaceChildren()
- if (!matches.length) showEmptyList(friendList, friends.length ? 'No matching friends.' : 'No friends yet.')
+ if (!matches.length) showEmptyList(friendList, signedInUser
+  ? (friends.length ? 'No matching friends.' : 'No friends yet.') : 'Sign in to challenge a friend.')
  for (const friend of matches) {
-  const button = createFriendButton(friend)
-  button.addEventListener('click', () => chooseFriend(friend))
-  friendList.append(button)
+  friendList.append(playFriendButton(friend))
+
  }
 }
 
@@ -1454,25 +1456,188 @@ friendForm.addEventListener('change', event => {
  else updateTime()
  hideChallengeSummary()
 })
+function playFriendButton(friend) {
+ const picture = friend.hasPicture ? pictureUrl(friend.username) : null
+ const player = { player: friend.username, rating: friend.ratings[gameType(onlineTime.value)], picture }
+ const button = createFriendButton(player)
+ renderSocialAvatar(button.querySelector('.friend-avatar'), picture)
+ button.addEventListener('click', () => openFriendChallenge(player))
+ return button
+}
+
+function openFriendChallenge(player) {
+ if (location.hash !== '#online-friend') {
+  location.hash = 'online-friend'
+  updateView()
+ }
+ leaveFriendMatch()
+ chooseFriend(player)
+}
+
+function renderOnlineFriends() {
+ onlineFriendList.replaceChildren(...friends.map(playFriendButton))
+ if (!friends.length) showEmptyList(onlineFriendList, signedInUser ? 'No friends yet.' : 'Sign in to see your friends.')
+ renderFriends()
+}
+
+function setFriendPlayStatus(message) {
+ friendPlayStatus.textContent = message
+ friendPlayStatus.hidden = !message
+}
+
+function showFriendMatch(game) {
+ watchedGame = game.id
+ if (game.status === 'pending') return
+ if (game.status === 'closed') {
+  leaveFriendMatch()
+  setFriendPlayStatus('Challenge closed.')
+  return
+ }
+ if (!friendBoard.game) {
+  friendPicker.hidden = true
+  friendForm.hidden = true
+  friendMatchControls.hidden = false
+  friendHeading.textContent = 'Friend match'
+  friendBack.hidden = true
+  friendExit.hidden = false
+ }
+ friendBoard.game = game
+ friendResign.hidden = game.status !== 'active'
+ document.querySelector('#friend-match-back').hidden = game.status === 'active'
+ setFriendPlayStatus(game.result || '')
+ updateOpponent()
+ friendBoard.dispatchEvent(new Event('friend-game'))
+ if (game.status === 'finished') watchedGame = undefined
+}
+
+function leaveFriendMatch() {
+ watchedGame = undefined
+ friendBoard.game = null
+ friendMatchControls.hidden = true
+ setFriendPlayStatus('')
+ updateOpponent()
+ updateTime()
+ friendBoard.dispatchEvent(new Event('friend-game'))
+ showFriendPicker()
+}
+
+function renderFriendInvites(games) {
+ friendInvites.replaceChildren()
+ document.querySelector('#online-friend-invites').hidden = !games.length
+ const incoming = games.filter(game => game.incoming && game.status === 'pending').length
+ const notice = document.querySelector('#friend-challenge-notice')
+ notice.hidden = !incoming
+ notice.textContent = incoming === 1 ? 'Friend challenge' : incoming + ' friend challenges'
+ for (const game of games) {
+  const row = document.createElement('div')
+  row.className = 'online-entry'
+  const username = game.incoming ? game.challenger : game.opponent
+  const label = document.createElement('span')
+  label.textContent = username + ' · ' + timeOption(game.speed, game.minutes).textContent + (game.rated ? ' · Rated' : ' · Casual')
+  row.append(label)
+  const controls = document.createElement('div')
+  controls.className = 'social-actions'
+  const actions = game.status === 'active' ? [['resume', 'Resume']]
+   : game.incoming ? [['accept', 'Accept challenge'], ['decline', 'Decline']] : [['cancel', 'Cancel challenge']]
+  for (const [action, title] of actions) {
+   const button = document.createElement('button')
+   button.className = 'btn'
+   button.type = 'button'
+   button.textContent = title
+   button.setAttribute('aria-label', title + ' ' + username)
+   button.addEventListener('click', () => {
+    if (action === 'resume') showFriendMatch(game)
+    else void changeFriendGame({ id: game.id, action }, button)
+   })
+   controls.append(button)
+  }
+  row.append(controls)
+  friendInvites.append(row)
+ }
+}
+
+async function refreshFriendPlay() {
+ const user = signedInUser
+ if (!user || friendPlayBusy || friendPlayReading) return
+ const onPlayPage = ['#online', '#online-friend'].includes(location.hash)
+ if (!onPlayPage && Date.now() - friendPlayCheckedAt < 10000) return
+ friendPlayCheckedAt = Date.now()
+ friendPlayReading = true
+ const revision = friendPlayRevision
+ try {
+  const data = await accountRequest('/api/friend-games')
+  if (signedInUser !== user || revision !== friendPlayRevision) return
+  const snapshot = JSON.stringify([data.friends, data.games.map(({ serverTime, ...game }) => game)])
+  if (snapshot !== friendPlaySnapshot) {
+   friendPlaySnapshot = snapshot
+   friends = data.friends
+   renderOnlineFriends()
+   renderFriendInvites(data.games)
+  }
+  const id = watchedGame
+  if (id && location.hash === '#online-friend') {
+   const { game } = await accountRequest('/api/friend-games?id=' + encodeURIComponent(id))
+   if (signedInUser === user && revision === friendPlayRevision && watchedGame === id) showFriendMatch(game)
+  }
+ } catch (error) {
+  if (signedInUser === user && revision === friendPlayRevision && !friendBoard.game?.result) setFriendPlayStatus(error.message)
+ } finally {
+  friendPlayReading = false
+ }
+}
+
+async function changeFriendGame(input, button) {
+ if (friendPlayBusy) return
+ friendPlayBusy = true
+ friendPlayRevision++
+ if (button) button.disabled = true
+ const user = signedInUser
+ try {
+  const { game } = await accountRequest('/api/friend-games', 'POST', input)
+  if (signedInUser !== user) return
+  if (input.action === 'challenge') {
+   watchedGame = game.id
+   friendFeedback.textContent = 'Challenge sent to ' + game.opponent + '.'
+   friendFeedback.hidden = false
+  } else if (game.status !== 'closed' || watchedGame === game.id) showFriendMatch(game)
+ } catch (error) {
+  if (signedInUser !== user) return
+  if (input.action === 'challenge') {
+   friendFeedback.textContent = error.message
+   friendFeedback.hidden = false
+  } else setFriendPlayStatus(error.message)
+ } finally {
+  if (button) button.disabled = false
+  friendPlayBusy = false
+  void refreshFriendPlay()
+ }
+}
+
 friendForm.addEventListener('submit', event => {
  event.preventDefault()
  if (!selectedFriend) return
- const { time, color, rated } = friendForm.elements
- const format = (rated.checked ? 'Rated' : 'Casual') + ' · ' + time.selectedOptions[0].textContent + ' · ' + color.value
- friendFeedback.textContent = 'Preview for ' + selectedFriend.player + ': ' + format + '. Live invites are unavailable.'
- friendFeedback.hidden = false
+ const { time, color, rated, speed } = friendForm.elements
+ void changeFriendGame({ action: 'challenge', username: selectedFriend.player, minutes: Number(time.value),
+  speed: speed.value, color: color.value === 'white' ? 'w' : 'b', rated: rated.checked }, event.submitter)
 })
-codeToggle.addEventListener('click', () => {
- const visible = codeOutput.hidden
- codeOutput.hidden = !visible
- codeToggle.setAttribute('aria-pressed', String(visible))
- if (visible && !codeOutput.textContent) {
-  const bytes = crypto.getRandomValues(new Uint8Array(3))
-  const code = Array.from(bytes, value => value.toString(16).padStart(2, '0')).join('').toUpperCase()
-  codeOutput.textContent = 'Preview code: ' + code
+friendBoard.addEventListener('friend-move', event => {
+ if (friendBoard.game?.status === 'active') {
+  void changeFriendGame({ ...event.detail, action: 'move', id: friendBoard.game.id })
  }
 })
-renderFriends()
+friendResign.addEventListener('click', () => {
+ if (friendBoard.game && window.confirm('Resign this game?')) {
+  void changeFriendGame({ action: 'resign', id: friendBoard.game.id }, friendResign)
+ }
+})
+document.querySelector('#friend-match-back').addEventListener('click', leaveFriendMatch)
+onlineTime.addEventListener('boardwise-time-updated', renderOnlineFriends)
+document.querySelector('#tab-friends').addEventListener('click', () => void refreshFriendPlay())
+window.addEventListener('hashchange', () => {
+ renderOnlineFriends()
+ void refreshFriendPlay()
+})
+setInterval(() => void refreshFriendPlay(), 1500)
 
 const socialDialog = document.querySelector('#social-dialog')
 const socialBody = socialDialog.querySelector('.settings-body')
@@ -1515,11 +1680,8 @@ function socialPerson({ username, createdAt, hasPicture, relationship }, actions
   if (action === 'challenge') {
    button.addEventListener('click', () => {
     socialDialog.close()
-    if (location.hash !== '#online-friend') {
-     location.hash = 'online-friend'
-     updateView()
-    }
-    chooseFriend({ player: username, picture: source })
+    const friend = friends.find(entry => entry.username === username)
+    openFriendChallenge({ player: username, picture: source, rating: friend?.ratings[gameType(onlineTime.value)] })
    })
   } else {
    button.addEventListener('click', () => void updateSocial(action, username, button))
@@ -1844,6 +2006,14 @@ async function syncLocalPicture(user) {
 
 function setSignedInUser(user) {
  signedInUser = user || null
+ friendPlayRevision++
+ friendPlaySnapshot = ''
+ friendPlayCheckedAt = 0
+ friends = []
+ leaveFriendMatch()
+ renderOnlineFriends()
+ renderFriendInvites([])
+ void refreshFriendPlay()
  if (socialDialog.open) {
   for (const list of [socialFriends, socialIncoming, socialOutgoing, socialResults]) list.replaceChildren()
   socialSearchVersion++

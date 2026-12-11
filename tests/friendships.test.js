@@ -10,7 +10,7 @@ const databaseUrl = process.env.BOARDWISE_TEST_DATABASE_URL
 const empty = { friends: [], incoming: [], outgoing: [] }
 const picture = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a5ZkAAAAASUVORK5CYII='
 
-test('PostgreSQL friendship API enforces and persists the request lifecycle', {
+test('PostgreSQL enforces and persists friendships, friend matches, and ratings', {
   skip: databaseUrl ? false : 'Set BOARDWISE_TEST_DATABASE_URL to run PostgreSQL integration tests.',
 }, async () => {
   const admin = new pg.Client({ connectionString: databaseUrl })
@@ -149,6 +149,42 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     assert.equal((await request(avatar, { cookie: bobCookie, body: { picture: null } })).status, 200)
     assert.equal((await request(avatar + '?username=Bob_Test', { cookie: aliceCookie })).status, 404)
     await expectLists(aliceCookie, { friends: [{ username: 'Bob_Test', hasPicture: false }] })
+
+    const play = '/friend-games'
+    const getPlay = (cookie, id) => request(play + (id ? '?id=' + id : ''), { cookie })
+    const gameAction = (cookie, action, values = {}) => request(play, { cookie, body: { action, ...values } })
+    const challenge = { username: 'Bob_Test', speed: 'blitz', minutes: 5, color: 'w', rated: true }
+    assert.equal((await getPlay()).status, 401)
+    assert.equal((await gameAction(third.cookie, 'challenge', challenge)).status, 409)
+    assert.equal((await gameAction(aliceCookie, 'challenge', { ...challenge, minutes: 30 })).status, 400)
+    const pending = await gameAction(aliceCookie, 'challenge', challenge)
+    assert.equal(pending.status, 200, JSON.stringify(pending.data))
+    const { id } = pending.data.game
+    assert.equal((await getPlay(third.cookie, id)).status, 404)
+    assert.equal((await gameAction(aliceCookie, 'accept', { id })).status, 409)
+    assert.equal((await gameAction(aliceCookie, 'challenge', challenge)).status, 409)
+    assert.equal((await getPlay(bobCookie)).data.games[0].incoming, true)
+    const accepted = await gameAction(bobCookie, 'accept', { id })
+    assert.equal(accepted.status, 200, JSON.stringify(accepted.data))
+    assert.equal(accepted.data.game.color, 'b')
+    assert.equal((await gameAction(bobCookie, 'move', { id, from: 'e7', to: 'e5' })).status, 409)
+    assert.equal((await gameAction(aliceCookie, 'move', { id, from: 'e2', to: 'e5' })).status, 400)
+    assert.equal((await gameAction(aliceCookie, 'move', { id, from: 'e2', to: 'e4' })).status, 200)
+    assert.match((await getPlay(bobCookie, id)).data.game.pgn, /1\. e4/)
+    assert.equal((await gameAction(bobCookie, 'move', { id, from: 'e7', to: 'e5' })).status, 200)
+    const resigned = await gameAction(bobCookie, 'resign', { id })
+    assert.equal(resigned.status, 200, JSON.stringify(resigned.data))
+    assert.equal(resigned.data.game.result, 'White wins by resignation')
+    assert.equal((await gameAction(bobCookie, 'resign', { id })).status, 409)
+    assert.deepEqual((await getPlay(aliceCookie)).data.friends[0].ratings, { bullet: 800, blitz: 784, rapid: 800 })
+    assert.deepEqual((await getPlay(bobCookie)).data.friends[0].ratings, { bullet: 800, blitz: 816, rapid: 800 })
+    const rematch = await gameAction(aliceCookie, 'challenge', { ...challenge, rated: false })
+    assert.equal((await gameAction(aliceCookie, 'cancel', { id: rematch.data.game.id })).data.game.status, 'closed')
+    const timed = await gameAction(aliceCookie, 'challenge', { ...challenge, rated: false })
+    assert.equal((await gameAction(bobCookie, 'accept', { id: timed.data.game.id })).status, 200)
+    await database.queryDatabase("UPDATE friend_games SET turn_started_at = NOW() - INTERVAL '10 minutes' WHERE id = $1", [timed.data.game.id])
+    assert.equal((await getPlay(bobCookie, timed.data.game.id)).data.game.result, 'Black wins on time')
+    assert.equal((await getPlay(aliceCookie)).data.friends[0].ratings.blitz, 784)
 
     const [low, high] = [alice.data.user.id, bob.data.user.id].sort()
     const insert = 'INSERT INTO friendships (user_low, user_high, requested_by) VALUES ($1,$2,$3)'

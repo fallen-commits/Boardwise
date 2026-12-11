@@ -20,7 +20,7 @@ npm install
 npm run migrate
 ```
 
-The migration creates the `users`, `user_sessions`, and `schema_migrations` tables. Applied migrations are skipped on later runs. Run `npm run migrate` after updating an existing installation to add the friendship table.
+The migration creates the `users`, `user_sessions`, and `schema_migrations` tables. Applied migrations are skipped on later runs. Run `npm run migrate` after updating an existing installation so it can use Social, shared profile pictures, and friend matches.
 
 ## Development
 

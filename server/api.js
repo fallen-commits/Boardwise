@@ -2,6 +2,7 @@ import argon2 from 'argon2'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { connectDatabase, queryDatabase } from './db.js'
 import { changeFriendship, friendshipActions, listFriendships, searchFriendships } from './friendships.js'
+import { createChallenge, friendGame, friendPlay } from './friend-games.js'
 import { validateLogin, validateRegistration } from './validation.js'
 
 const COOKIE_NAME = 'boardwise_session'
@@ -234,6 +235,22 @@ async function profilePicture(request, response, method, searchParams) {
   return sendJson(response, 200, { ok: true })
 }
 
+async function friendGameApi(request, response, method, searchParams) {
+  const user = await requireSessionUser(request, response)
+  if (method === 'GET') {
+    const id = searchParams.get('id')
+    return sendJson(response, 200, id ? { game: await friendGame(user.id, id) } : await friendPlay(user.id))
+  }
+  if (method !== 'POST') throw httpError(405, 'invalid_method', 'That match action is unavailable.')
+  requireBrowserRequest(request)
+  const input = await readJson(request)
+  if (!input?.action) throw httpError(400, 'invalid_action', 'Choose a match action.')
+  const game = input.action === 'challenge'
+    ? await createChallenge(user.id, input)
+    : await friendGame(user.id, input.id, input)
+  return sendJson(response, 200, { game })
+}
+
 async function socialApi(request, response, route, method, searchParams) {
   const user = await requireSessionUser(request, response)
   if (route === '/api/social' && method === 'GET') {
@@ -388,6 +405,7 @@ async function handle(request, response) {
     if (route === '/api/me' && method === 'GET') {
       return sendJson(response, 200, { user: publicUser(await requireSessionUser(request, response)) })
     }
+    if (route === '/api/friend-games') return await friendGameApi(request, response, method, searchParams)
     if (route === '/api/profile-picture') return await profilePicture(request, response, method, searchParams)
     if (route === '/api/social' || route === '/api/social/search') {
       return await socialApi(request, response, route, method, searchParams)
