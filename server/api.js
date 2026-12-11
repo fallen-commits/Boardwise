@@ -312,7 +312,7 @@ async function importChessCom(request, response) {
     )
     return sendJson(response, 200, { user: publicUser(saved.rows[0]) })
   } catch (error) {
-    if (error.code === '23505' && error.constraint === 'users_chess_com_username_unique') {
+    if (error.code === '23505') {
       throw httpError(409, 'chess_com_already_linked', 'That Chess.com account is already linked to another Boardwise account.')
     }
     throw error
