@@ -323,7 +323,7 @@ dialog .btn{margin-top:14px}
  position:relative;pointer-events:auto;width:min(86%,290px);max-height:94%;overflow:auto;
  display:grid;justify-items:center;gap:7px;padding:clamp(10px,2vw,22px);text-align:center;
  border-radius:var(--radius);border:1px solid var(--field);background:var(--sidebar);color:var(--ink);
- box-shadow:0 12px 32px rgb(0 0 0 / 36%)
+ box-shadow:0 0 24px 5px rgb(0 0 0 / 38%),0 8px 22px rgb(0 0 0 / 28%)
 }
 .victory-close{position:absolute;top:4px;right:4px;width:30px;height:30px}
 .victory-emblem{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--paper);color:var(--lime)}
@@ -397,7 +397,7 @@ body:has(#auth-dialog[open]) #account-button{opacity:0}
 .auth-form .online-select:hover{background:var(--button-over)}
 dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 @media (prefers-reduced-motion:no-preference){
- dialog[data-tilt-card]{
+ [data-tilt-card]{
   transform:perspective(850px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
   transition:transform 150ms ease-out;
  }
@@ -1518,26 +1518,31 @@ if (location.protocol !== 'file:') {
 }
 
 const allowCardMotion = matchMedia('(prefers-reduced-motion: no-preference)')
-for (const card of [authDialog, panel, document.querySelector('#board-settings')]) {
- const resetTilt = () => {
-  card.style.removeProperty('--tilt-x')
-  card.style.removeProperty('--tilt-y')
- }
- card.addEventListener('pointermove', event => {
-  if (event.pointerType !== 'mouse' || !allowCardMotion.matches || !card.hasAttribute('data-tilt-card')) return
-  const { left, top, width, height } = card.getBoundingClientRect()
-  const x = (event.clientX - left) / width * 2 - 1
-  const y = (event.clientY - top) / height * 2 - 1
-  if (Math.abs(x) > 1 || Math.abs(y) > 1) {
-   resetTilt()
-   return
-  }
-  card.style.setProperty('--tilt-x', `${-y * 3}deg`)
-  card.style.setProperty('--tilt-y', `${x * 3}deg`)
- })
- card.addEventListener('pointerleave', resetTilt)
- card.addEventListener('close', resetTilt)
+function resetTilt(card) {
+ card.style.removeProperty('--tilt-x')
+ card.style.removeProperty('--tilt-y')
 }
+document.addEventListener('pointermove', event => {
+ if (event.pointerType !== 'mouse' || !allowCardMotion.matches) return
+ const card = event.target.closest('[data-tilt-card]')
+ if (!card) return
+ const { left, top, width, height } = card.getBoundingClientRect()
+ const x = (event.clientX - left) / width * 2 - 1
+ const y = (event.clientY - top) / height * 2 - 1
+ if (Math.abs(x) > 1 || Math.abs(y) > 1) {
+  resetTilt(card)
+  return
+ }
+ card.style.setProperty('--tilt-x', `${-y * 3}deg`)
+ card.style.setProperty('--tilt-y', `${x * 3}deg`)
+})
+document.addEventListener('pointerout', event => {
+ const card = event.target.closest('[data-tilt-card]')
+ if (card && !card.contains(event.relatedTarget)) resetTilt(card)
+})
+document.addEventListener('close', event => {
+ if (event.target.matches('[data-tilt-card]')) resetTilt(event.target)
+}, true)
 </script>
 <script type="module">
 if (location.protocol !== 'file:') import('../src/visual-board.jsx')

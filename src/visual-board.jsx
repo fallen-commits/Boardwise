@@ -46,7 +46,7 @@ function celebrateWin(board) {
 
 function VictoryCard({ winner, reason, onDismiss, onReview }) {
   return <div className="victory-overlay">
-    <section className="victory-card" aria-labelledby="victory-title" onKeyDown={event => {
+    <section className="victory-card" data-tilt-card aria-labelledby="victory-title" onKeyDown={event => {
       if (event.key === 'Escape') onDismiss()
     }}>
       <button className="icon-button victory-close" type="button" aria-label="Close victory card" autoFocus
