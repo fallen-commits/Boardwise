@@ -1653,12 +1653,22 @@ let socialSearchVersion = 0
 let socialMutation = false
 const resetSocialTab = wireTabs(socialDialog.querySelector('.social-tabs'), () => {
  socialBody.scrollTop = 0
+ placeSocialStatus()
  if (socialDialog.open) void refreshSocial()
 })
 
 function setSocialStatus(message, error = false) {
  socialStatus.textContent = message
  socialStatus.dataset.error = String(error)
+}
+
+function placeSocialStatus() {
+ const friendsSelected = socialDialog.querySelector('#social-tab-friends').getAttribute('aria-selected') === 'true'
+ if (friendsSelected) {
+  socialSearch.closest('.social-search').after(socialStatus)
+ } else {
+  socialDialog.querySelector('#social-requests').prepend(socialStatus)
+ }
 }
 
 function socialPerson({ username, createdAt, hasPicture, relationship }, actions) {
