@@ -27,8 +27,12 @@ export function switchClock(clock, from, to, now) {
 export const isLowTime = ms => ms <= 10_000
 
 export function formatClock(ms) {
-  const precise = isLowTime(ms)
-  const seconds = precise ? Math.floor(ms / 1000) : Math.ceil(ms / 1000)
-  const time = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
-  return precise ? time + '.' + String(Math.floor(ms % 1000)).padStart(3, '0') : time
+  if (isLowTime(ms)) {
+    const centiseconds = Math.ceil(ms / 10)
+    const seconds = String(Math.floor(centiseconds / 100)).padStart(2, '0')
+    const fraction = String(centiseconds % 100).padStart(2, '0')
+    return `0:${seconds}.${fraction}`
+  }
+  const seconds = Math.ceil(ms / 1000)
+  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
 }
