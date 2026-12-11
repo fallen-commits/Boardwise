@@ -51,3 +51,33 @@ export function validateLogin(input) {
 
   return { ok: true, value: { identifier, password } }
 }
+
+
+const MAX_PROFILE_PICTURE_BYTES = 1024 * 1024
+
+export function extractChessComRatings(stats) {
+  if (!stats || typeof stats !== 'object' || Array.isArray(stats)) return null
+
+  const ratings = {}
+  for (const mode of ['bullet', 'blitz', 'rapid']) {
+    const rating = stats['chess_' + mode]?.last?.rating
+    if (Number.isInteger(rating) && rating > 0 && rating <= 10000) ratings[mode] = rating
+  }
+  return ratings
+}
+
+export function validateProfilePicture(buffer, contentType) {
+  if (contentType !== 'image/webp') {
+    return { ok: false, status: 415, code: 'unsupported_image_type', message: 'Profile pictures must be uploaded as WebP images.' }
+  }
+  if (!Buffer.isBuffer(buffer) || buffer.length < 12) {
+    return { ok: false, status: 400, code: 'invalid_profile_picture', message: 'The uploaded profile picture is not a valid WebP image.' }
+  }
+  if (buffer.length > MAX_PROFILE_PICTURE_BYTES) {
+    return { ok: false, status: 413, code: 'profile_picture_too_large', message: 'Profile pictures must be 1 MB or smaller.' }
+  }
+  if (buffer.toString('ascii', 0, 4) !== 'RIFF' || buffer.toString('ascii', 8, 12) !== 'WEBP') {
+    return { ok: false, status: 400, code: 'invalid_profile_picture', message: 'The uploaded profile picture is not a valid WebP image.' }
+  }
+  return { ok: true }
+}
