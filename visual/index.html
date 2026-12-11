@@ -176,6 +176,8 @@ dialog .btn{margin-top:14px}
 .online-player{display:flex;align-items:center;gap:9px;min-height:38px}
 .online-player .avatar{width:34px;height:34px;background:var(--hover);color:var(--ink)}
 .online-player strong{font-size:14px}
+.online-player-label{min-width:0;display:grid;gap:3px}
+.online-player-captures:empty,.online-board-wrap:has(#visual-game[hidden]) .online-player-captures{display:none}
 .online-clock{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-left:auto;min-width:90px;background:var(--sidebar);border-radius:calc(5px * var(--corner-scale));padding:5px 10px;color:var(--clock-ink);font-size:21px;font-weight:400;font-variant-numeric:tabular-nums}
 .online-clock .icon{width:16px;height:16px}
 .online-player.guest .online-clock{background:var(--clock-face);color:#2a2624}
@@ -570,13 +572,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <section id="online-view" class="online-view" aria-label="Play Online" hidden>
    <div class="online-board-wrap">
     <div class="online-player">
-     <span class="avatar"><i data-icon="user"></i></span><strong id="opponent-label">Opponent</strong>
+     <span class="avatar"><i data-icon="user"></i></span><div class="online-player-label"><strong id="opponent-label">Opponent</strong><div class="online-player-captures"></div></div>
      <output class="online-clock" aria-live="off" aria-label="Opponent time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
     </div>
     <div class="mini-board online-board" data-position="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" role="img" aria-label="Chess starting position, White at the bottom"></div>
     <div class="visual-game" id="visual-game" hidden></div>
     <div class="online-player guest">
-     <span class="avatar"><i data-icon="user"></i></span><strong id="guest-label">Guest Player</strong>
+     <span class="avatar"><i data-icon="user"></i></span><div class="online-player-label"><strong id="guest-label">Guest Player</strong><div class="online-player-captures"></div></div>
      <output class="online-clock" aria-live="off" aria-label="Your time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
     </div>
    </div>

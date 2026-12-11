@@ -7,15 +7,18 @@ import { colorName } from './board/geometry.js'
 import { formatClock, isLowTime } from './core/clock.js'
 import { position } from './core/game.js'
 import { LiveGamePanel } from './features/LiveGamePanel.jsx'
+import { CapturedPieces } from './features/Players.jsx'
 import { useGame } from './features/useGame.js'
 import './board.css'
 
 const players = ['w', 'b']
+const blackFirst = ['b', 'w']
 const mount = document.querySelector('#visual-game')
 const preview = document.querySelector('.online-board')
 const movesTab = document.querySelector('#tab-local-game')
 const movesPanel = document.querySelector('#online-local-game')
 const start = document.querySelector('#online-new [data-open=match-preview]')
+const captureSlots = [...document.querySelectorAll('.online-player-captures')]
 const clocks = [...document.querySelectorAll('.online-clock')]
 const root = createRoot(mount)
 let gameNumber = 0
@@ -47,6 +50,14 @@ function VisualGame({ appearance, victoryConfetti }) {
   const [playing, setPlaying] = useState(false)
   const cursor = reviewPly ?? history.length
   const reviewing = cursor < history.length
+  const order = appearance.flipped ? players : blackFirst
+  const captured = useMemo(() => {
+    const pieces = { w: [], b: [] }
+    for (const move of history.slice(0, cursor)) {
+      if (move.captured) pieces[move.color].push(move.captured)
+    }
+    return pieces
+  }, [cursor, history])
   const shownPosition = useMemo(
     () => reviewing ? position(game.game, cursor) : game.chess,
     [game.game, game.chess, cursor, reviewing],
@@ -56,7 +67,6 @@ function VisualGame({ appearance, victoryConfetti }) {
   useEffect(() => {
     function paintClocks() {
       if (location.hash !== '#online') return
-      const order = appearance.flipped ? players : ['b', 'w']
       clocks.forEach((clock, index) => {
         const color = order[index]
         clock.querySelector('.online-clock-time').textContent = formatClock(remaining[color]).replace(/^0(?=\d:)/, '')
@@ -67,7 +77,7 @@ function VisualGame({ appearance, victoryConfetti }) {
     paintClocks()
     window.addEventListener('hashchange', paintClocks)
     return () => window.removeEventListener('hashchange', paintClocks)
-  }, [appearance.flipped, remaining.w, remaining.b])
+  }, [order, remaining.w, remaining.b])
 
   const result = game.result
   const winHandled = useRef(false)
@@ -112,6 +122,8 @@ function VisualGame({ appearance, victoryConfetti }) {
     <PlayablePosition chess={shownPosition} last={history[cursor - 1]} finished={reviewing || Boolean(result)}
       onMove={game.move} appearance={appearance} showTurn={false}
       status={reviewing ? (cursor === 0 ? 'Starting Position' : 'Reviewing · ' + history[cursor - 1].san) : status || undefined} />
+    {order.map((color, index) => createPortal(
+      <CapturedPieces color={color} captured={captured[color]} set={appearance.set} />, captureSlots[index], color))}
     {createPortal(<LiveGamePanel history={history} cursor={cursor} playing={playing}
       onNavigate={navigate} onToggleReplay={toggleReplay} game={game} />, movesPanel)}
   </>

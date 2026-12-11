@@ -28,11 +28,9 @@
 .avatar { flex-shrink: 0; width: 43px; height: 43px; display: grid; place-items: center; border-radius: var(--radius); background: var(--green-soft); }
 .avatar--b { background: #dfe5de; }
 .avatar .piece { width: 72%; height: 72%; font-size: 26px; }
-.player-label { display: grid; line-height: 1.25; }
+.player-label { min-width: 0; flex: 1; display: grid; line-height: 1.25; }
 .player-label strong { font-size: .93rem; font-weight: var(--weight-bold); }
-.player-label span { color: var(--muted); font-size: var(--small); margin-top: 3px; white-space: nowrap; }
-.captured { flex: 1; display: flex; flex-wrap: wrap; justify-content: flex-end; }
-.captured .piece { width: 17px; height: 19px; margin-left: -3px; font-size: 17px; }
+.player-label > span { color: var(--muted); font-size: var(--small); margin-top: 3px; white-space: nowrap; }
 .clock { display: flex; align-items: center; justify-content: center; flex-shrink: 0; gap: var(--space-2); min-width: 105px; min-height: 41px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--paper); color: var(--muted); padding: 0 9px; }
 .clock span { font: var(--weight-medium) 1.22rem/1 var(--mono); color: var(--text); font-variant-numeric: tabular-nums; }
 .clock-active { color: #f7fff9; background: var(--green); border-color: var(--green); }
