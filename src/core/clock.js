@@ -28,9 +28,9 @@ export const isLowTime = ms => ms <= 10_000
 
 export function formatClock(ms) {
   if (isLowTime(ms)) {
-    const centiseconds = Math.ceil(ms / 10)
-    const seconds = String(Math.floor(centiseconds / 100)).padStart(2, '0')
-    const fraction = String(centiseconds % 100).padStart(2, '0')
+    const tenths = Math.ceil(ms / 100)
+    const seconds = String(Math.floor(tenths / 10)).padStart(2, '0')
+    const fraction = tenths % 10
     return `0:${seconds}.${fraction}`
   }
   const seconds = Math.ceil(ms / 1000)

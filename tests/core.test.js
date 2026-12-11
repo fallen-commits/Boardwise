@@ -70,10 +70,10 @@ test('timestamp clocks pause, switch, increment and expire', () => {
   assert.equal(remainingAt(moved, 99999).b, 0)
   assert.equal(formatClock(59901), '01:00')
   assert.equal(formatClock(10001), '00:11')
-  assert.equal(formatClock(10000), '0:10.00')
-  assert.equal(formatClock(9007), '0:09.01')
-  assert.equal(formatClock(1), '0:00.01')
-  assert.equal(formatClock(0), '0:00.00')
+  assert.equal(formatClock(10000), '0:10.0')
+  assert.equal(formatClock(9007), '0:09.1')
+  assert.equal(formatClock(1), '0:00.1')
+  assert.equal(formatClock(0), '0:00.0')
 })
 
 test('rejects FEN positions that could expose impossible legal moves', () => {
