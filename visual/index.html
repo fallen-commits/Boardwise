@@ -239,6 +239,9 @@ dialog .btn{margin-top:14px}
 .popup-card{padding:0;width:min(432px,calc(100vw - 24px));height:min(480px,calc(100dvh - 24px));max-width:none;max-height:none;overflow:hidden}
 .popup-shell{display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100%}
 #settings-form{grid-template-rows:auto auto minmax(0,1fr) auto}
+.social-shell{grid-template-rows:auto auto minmax(0,1fr)}
+.settings-tabs.social-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
+.social-empty{color:var(--muted);padding:12px 4px;font-size:13px}
 .popup-card .settings-header{padding:8px 12px 6px;margin:0}
 .settings-header h2{font-size:19px}
 .settings-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 9px;border-radius:calc(6px * var(--corner-scale))}
@@ -569,7 +572,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <div class="utility">
    <button class="icon-button" data-settings aria-label="Settings" title="Settings"><i data-icon="gear"></i></button>
    <button class="icon-button" data-open="messages" aria-label="Messages" title="Messages"><i data-icon="message"></i></button>
-   <button class="icon-button" data-open="social" aria-label="Social" title="Social"><i data-icon="social"></i></button>
+   <button class="icon-button" id="open-social" aria-label="Social" title="Social"><i data-icon="social"></i></button>
   </div>
  </div>
 </aside>
@@ -801,6 +804,26 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <label class="challenge-field">Increment (seconds)<input name="increment" type="number" min="0" max="60" required value="0"></label>
   </div>
   <footer class="settings-actions"><button type="button" class="btn" data-cancel-custom>Cancel</button><button class="btn start">Apply Time Control</button></footer>
+ </form>
+</dialog>
+<dialog data-tilt-card id="social-dialog" class="popup-card" aria-labelledby="social-title">
+ <form method="dialog" class="popup-shell social-shell">
+  <header class="settings-header">
+   <h2 id="social-title">Social</h2>
+   <button class="icon-button" aria-label="Close social"><i data-icon="close"></i></button>
+  </header>
+  <div class="online-tabs settings-tabs social-tabs sliding-tabs" role="tablist" aria-label="Social categories">
+   <button type="button" class="online-tab" id="social-tab-friends" role="tab" aria-selected="true" aria-controls="social-friends"><i data-icon="social"></i>Friends</button>
+   <button type="button" class="online-tab" id="social-tab-requests" role="tab" aria-selected="false" aria-controls="social-requests" tabindex="-1"><i data-icon="message"></i>Requests</button>
+  </div>
+  <div class="settings-body">
+   <section id="social-friends" role="tabpanel" aria-labelledby="social-tab-friends">
+    <div class="online-list" id="social-friend-list" aria-label="Sample friends"></div>
+   </section>
+   <section id="social-requests" role="tabpanel" aria-labelledby="social-tab-requests" hidden>
+    <p class="social-empty">No pending friend requests.</p>
+   </section>
+  </div>
  </form>
 </dialog>
 <dialog data-tilt-card id="board-settings" class="popup-card" aria-labelledby="settings-title">
@@ -1307,23 +1330,28 @@ function chooseFriend(friend) {
  friendHeading.focus()
 }
 
+function createFriendButton(friend) {
+ const button = document.createElement('button')
+ button.type = 'button'
+ button.className = 'btn friend-list-item'
+ const avatar = document.createElement('span')
+ avatar.className = 'friend-avatar'
+ avatar.textContent = friend.player[0].toUpperCase()
+ avatar.setAttribute('aria-hidden', 'true')
+ const rating = document.createElement('span')
+ rating.className = 'rating'
+ rating.textContent = '(' + friend.rating + ')'
+ button.append(avatar, friend.player, rating)
+ return button
+}
+
 function renderFriends() {
  const query = friendSearch.value.trim().toLowerCase()
  const matches = friends.filter(friend => friend.player.toLowerCase().includes(query))
  friendList.replaceChildren()
  if (!matches.length) friendList.textContent = 'No matching friends'
  for (const friend of matches) {
-  const button = document.createElement('button')
-  button.type = 'button'
-  button.className = 'btn friend-list-item'
-  const avatar = document.createElement('span')
-  avatar.className = 'friend-avatar'
-  avatar.textContent = friend.player[0].toUpperCase()
-  avatar.setAttribute('aria-hidden', 'true')
-  const rating = document.createElement('span')
-  rating.className = 'rating'
-  rating.textContent = '(' + friend.rating + ')'
-  button.append(avatar, friend.player, rating)
+  const button = createFriendButton(friend)
   button.addEventListener('click', () => chooseFriend(friend))
   friendList.append(button)
  }
@@ -1366,6 +1394,23 @@ codeToggle.addEventListener('click', () => {
 })
 renderFriends()
 
+const socialDialog = document.querySelector('#social-dialog')
+const socialBody = socialDialog.querySelector('.settings-body')
+const socialFriends = document.querySelector('#social-friend-list')
+const resetSocialTab = wireTabs(socialDialog.querySelector('.social-tabs'), () => { socialBody.scrollTop = 0 })
+for (const friend of friends) {
+ const button = createFriendButton(friend)
+ button.dataset.open = 'player'
+ button.dataset.player = friend.player
+ button.dataset.rating = friend.rating
+ socialFriends.append(button)
+}
+document.querySelector('#open-social').addEventListener('click', () => {
+ resetSocialTab()
+ socialDialog.showModal()
+ document.querySelector('#social-tab-friends').focus()
+})
+
 const panel = document.querySelector('#panel')
 const copy = document.querySelector('#panel-copy')
 const reveal = document.querySelector('#reveal')
@@ -1375,7 +1420,6 @@ const panels = {
  stats: () => ['Stats', 'The sample history includes one win, one draw, and one loss.'],
  profile: () => ['Guest Player', 'This is a placeholder profile for the dashboard.'],
  messages: () => ['Messages', 'There are no messages in this preview.'],
- social: () => ['Social', 'Friends and invitations will live here.'],
  puzzle: () => ['Daily puzzle', 'White to move. Find a back-rank mate in one.'],
  lesson: () => ['Control the center', 'The four center squares help your pieces reach more of the board. From the starting position, 1. e4 occupies one of those squares and opens lines for your queen and bishop.'],
  player: (player, rating) => [player, 'Elo ' + rating],
@@ -1394,7 +1438,7 @@ document.addEventListener('click', event => {
   search.focus()
   results.replaceChildren()
  }
- panel.toggleAttribute('data-tilt-card', ['messages', 'social', 'stats'].includes(button.dataset.open))
+ panel.toggleAttribute('data-tilt-card', ['messages', 'stats'].includes(button.dataset.open))
  if (!panel.open) panel.showModal()
 })
 reveal.addEventListener('click', () => {
