@@ -730,6 +730,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <label class="settings-row">Game chat<input class="settings-switch" type="checkbox" name="gameChat" role="switch" checked></label>
     <label class="settings-row">Confirm resign or draw<input class="settings-switch" type="checkbox" name="confirmResignOrDraw" role="switch" checked></label>
     <label class="settings-row">Confirm moves<input class="settings-switch" type="checkbox" name="confirmMoves" role="switch"></label>
+    <label class="settings-row">Victory confetti<input class="settings-switch" type="checkbox" name="victoryConfetti" role="switch" checked></label>
     <label class="settings-row">Low time warning<input class="settings-switch" type="checkbox" name="lowTimeWarning" role="switch" checked></label>
    </section>
    <section id="settings-analysis" role="tabpanel" aria-labelledby="settings-tab-analysis" hidden>
@@ -1009,7 +1010,7 @@ const resetSettingsTab = wireTabs(settingsDialog.querySelector('.settings-tabs')
 const settingsDefaults = {
  siteTheme: 'classic', cornerRadius: '11', pieces: 'classic', theme: 'graphite', coordinates: 'inside', flipped: false,
  defaultTime: '5', reviewHighlight: true, automaticAnalysis: false, gameChat: true,
- confirmResignOrDraw: true, confirmMoves: false, lowTimeWarning: true,
+ confirmResignOrDraw: true, confirmMoves: false, lowTimeWarning: true, victoryConfetti: true,
  engine: 'stockfish', analysisTime: '5', analysisLines: '3'
 }
 const settingsKey = 'boardwise.visual.settings'
@@ -1046,6 +1047,7 @@ function applySettings() {
  mount.dataset.flipped = settings.flipped
  mount.dataset.coordinates = settings.coordinates
  mount.dataset.pieces = settings.pieces
+ mount.dataset.victoryConfetti = settings.victoryConfetti
  mount.dispatchEvent(new Event('board-appearance'))
  updateOpponent()
  onlineBoard.setAttribute('aria-label', 'Chess starting position, ' + (settings.flipped ? 'Black' : 'White') + ' at the bottom')

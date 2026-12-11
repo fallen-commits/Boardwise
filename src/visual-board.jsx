@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import confetti from 'canvas-confetti'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { PlayablePosition } from './board/LocalChessboard.jsx'
@@ -20,7 +21,24 @@ const root = createRoot(mount)
 let gameNumber = 0
 let initialControl
 
-function VisualGame({ appearance }) {
+function celebrateWin(board) {
+  const bounds = board.getBoundingClientRect()
+  if (!bounds.width || !bounds.height) return
+  const origin = {
+    x: (bounds.left + bounds.width / 2) / window.innerWidth,
+    y: (bounds.top + bounds.height * 0.7) / window.innerHeight,
+  }
+  const bursts = [
+    { particleCount: 50, spread: 26, startVelocity: 55 },
+    { particleCount: 40, spread: 60 },
+    { particleCount: 70, spread: 100, decay: 0.91, scalar: 0.8 },
+    { particleCount: 20, spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 },
+    { particleCount: 20, spread: 120, startVelocity: 45 },
+  ]
+  for (const burst of bursts) confetti({ ...burst, origin, disableForReducedMotion: true })
+}
+
+function VisualGame({ appearance, victoryConfetti }) {
   const game = useGame({ initialControl, playerColors: players })
   const history = useMemo(() => game.chess.history({ verbose: true }), [game.chess])
   const [reviewPly, setReviewPly] = useState(null)
@@ -50,6 +68,15 @@ function VisualGame({ appearance }) {
   }, [appearance.flipped, remaining.w, remaining.b])
 
   const result = game.result
+  const winHandled = useRef(false)
+  useEffect(() => {
+    if (!result?.winner || winHandled.current) return
+    winHandled.current = true
+    if (victoryConfetti && location.hash === '#online') {
+      const board = mount.querySelector('.chessboard')
+      if (board) celebrateWin(board)
+    }
+  }, [result?.winner, victoryConfetti])
   const status = result && (result.winner
     ? `${colorName(result.winner)} wins · ${result.reason}`
     : `Draw · ${result.reason}`)
@@ -97,7 +124,7 @@ function render() {
     set: mount.dataset.pieces,
     theme: 'visual',
   }
-  root.render(<VisualGame key={gameNumber} appearance={appearance} />)
+  root.render(<VisualGame key={gameNumber} appearance={appearance} victoryConfetti={mount.dataset.victoryConfetti === 'true'} />)
 }
 
 function startLocalGame() {
