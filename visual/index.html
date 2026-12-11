@@ -316,6 +316,21 @@ dialog .btn{margin-top:14px}
  --shadow:var(--shadow-float)
 }
 .visual-game .local-chessboard{width:100%;margin:0}
+.victory-overlay{
+ position:absolute;inset:0;z-index:var(--layer-overlay);display:grid;place-items:center;pointer-events:none
+}
+.victory-card{
+ position:relative;pointer-events:auto;width:min(86%,290px);max-height:94%;overflow:auto;
+ display:grid;justify-items:center;gap:7px;padding:clamp(10px,2vw,22px);text-align:center;
+ border-radius:var(--radius);border:1px solid var(--field);background:var(--sidebar);color:var(--ink);
+ box-shadow:0 12px 32px rgb(0 0 0 / 36%)
+}
+.victory-close{position:absolute;top:4px;right:4px;width:30px;height:30px}
+.victory-emblem{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:var(--paper);color:var(--lime)}
+.victory-card h2{font-size:clamp(18px,3vw,26px)}
+.victory-card p{font-size:13px;color:var(--muted)}
+.victory-actions{display:grid;gap:5px;width:100%;margin-top:4px}
+.victory-actions .btn{min-height:30px;margin:0;white-space:normal;font-size:13px}
 .visual-game .board-status{font-size:13px;color:var(--muted)}
 .visual-game .promotion{width:max-content;min-width:0;max-width:96%}
 .visual-game .promotion .button{display:grid;place-items:center;width:32px;height:34px;padding:2px;border:0;background:var(--sidebar);color:var(--ink)}

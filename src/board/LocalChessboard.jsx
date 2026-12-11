@@ -29,7 +29,7 @@ export function LocalChessboard({ initialFen }) {
   return <PlayablePosition chess={chess} last={last} finished={chess.isGameOver()} onMove={play} />
 }
 
-export function PlayablePosition({ chess, last, finished, onMove, status, showTurn = true, showStatus = true, appearance = {} }) {
+export function PlayablePosition({ chess, last, finished, onMove, status, showTurn = true, showStatus = true, appearance = {}, children }) {
   const [promotion, setPromotion] = useState(null)
   const pieces = Object.fromEntries(chess.board().flat().filter(Boolean).map(piece => [piece.square, piece]))
   const legal = {}
@@ -65,6 +65,7 @@ export function PlayablePosition({ chess, last, finished, onMove, status, showTu
           if (onMove({ ...promotion, promotion: choice })) setPromotion(null)
         }}
         onClose={() => setPromotion(null)} />}
+      {children}
     </Chessboard>
   </section>
 }

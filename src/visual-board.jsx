@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import confetti from 'canvas-confetti'
+import { Trophy, X } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { PlayablePosition } from './board/LocalChessboard.jsx'
@@ -43,11 +44,30 @@ function celebrateWin(board) {
   }
 }
 
+function VictoryCard({ winner, reason, onDismiss, onReview }) {
+  return <div className="victory-overlay">
+    <section className="victory-card" aria-labelledby="victory-title" onKeyDown={event => {
+      if (event.key === 'Escape') onDismiss()
+    }}>
+      <button className="icon-button victory-close" type="button" aria-label="Close victory card" autoFocus
+        onClick={onDismiss}><X size={18} aria-hidden="true" /></button>
+      <div className="victory-emblem"><Trophy size={24} aria-hidden="true" /></div>
+      <h2 id="victory-title">You win!</h2>
+      <p>{colorName(winner)} wins · {reason}</p>
+      <div className="victory-actions">
+        <button className="btn start" type="button" onClick={onReview}>Review moves</button>
+        <button className="btn" type="button" onClick={startLocalGame}>Play again</button>
+      </div>
+    </section>
+  </div>
+}
+
 function VisualGame({ appearance, victoryConfetti }) {
   const game = useGame({ initialControl, playerColors: players })
   const history = useMemo(() => game.chess.history({ verbose: true }), [game.chess])
   const [reviewPly, setReviewPly] = useState(null)
   const [playing, setPlaying] = useState(false)
+  const [victoryDismissed, dismissVictory] = useState(false)
   const cursor = reviewPly ?? history.length
   const reviewing = cursor < history.length
   const order = appearance.flipped ? players : blackFirst
@@ -93,12 +113,19 @@ function VisualGame({ appearance, victoryConfetti }) {
     ? `${colorName(result.winner)} wins · ${result.reason}`
     : `Draw · ${result.reason}`)
 
+  function closeVictory() {
+    dismissVictory(true)
+    movesTab.focus({ preventScroll: true })
+  }
+
   function navigate(ply) {
+    if (result?.winner) dismissVictory(true)
     setPlaying(false)
     setReviewPly(ply === history.length ? null : ply)
   }
 
   function toggleReplay() {
+    if (result?.winner) dismissVictory(true)
     if (playing) {
       setPlaying(false)
       return
@@ -121,7 +148,10 @@ function VisualGame({ appearance, victoryConfetti }) {
   return <>
     <PlayablePosition chess={shownPosition} last={history[cursor - 1]} finished={reviewing || Boolean(result)}
       onMove={game.move} appearance={appearance} showTurn={false} showStatus={false}
-      status={reviewing ? (cursor === 0 ? 'Starting Position' : 'Reviewing · ' + history[cursor - 1].san) : status || undefined} />
+      status={reviewing ? (cursor === 0 ? 'Starting Position' : 'Reviewing · ' + history[cursor - 1].san) : status || undefined}>
+      {result?.winner && !victoryDismissed && <VictoryCard winner={result.winner} reason={result.reason}
+        onDismiss={closeVictory} onReview={() => { navigate(0); closeVictory() }} />}
+    </PlayablePosition>
     {order.map((color, index) => createPortal(
       <CapturedPieces color={color} captured={captured[color]} set={appearance.set} />, captureSlots[index], color))}
     {createPortal(<LiveGamePanel history={history} cursor={cursor} playing={playing}
