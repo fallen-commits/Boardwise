@@ -457,9 +457,15 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 .profile-crop-zoom input{flex:1;min-width:0;accent-color:var(--lime)}
 .profile-crop-controls .btn{margin:0}
 .profile-crop-error{color:var(--error-ink);font-size:12px}
-.auth-account :is(#auth-logout,#profile-chess-import){width:100%;margin:0}
+.auth-account :is(#auth-logout,#profile-chess-import,#social-profile-remove){width:100%;margin:0}
 .auth-feedback{margin:0;padding:8px 16px 12px;color:var(--muted);font-size:12px}
 .auth-feedback:empty{padding:0}
+#social-profile-remove{
+ --button-base:var(--result-loss);--button-hover:color-mix(in srgb,var(--result-loss) 85%,var(--error-ink));
+ --button-pressed:color-mix(in srgb,var(--result-loss) 75%,var(--error-ink));
+ color:var(--error-ink)
+}
+#social-profile-status{margin:0;color:var(--error-ink);font-size:13px}
 .auth-feedback[data-error=true]{color:var(--error-ink)}
 .auth-dialog .btn:disabled{opacity:.5;cursor:wait}
 @media(max-width:420px){
@@ -814,6 +820,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
        <div><dt>Join date</dt><dd id="social-profile-joined" class="profile-join-date"></dd></div>
       </dl>
      </div>
+     <button class="btn" id="social-profile-remove" type="button" hidden>Remove friend</button>
+     <p id="social-profile-status" role="status" hidden></p>
     </section>
    </div>
   </form>
@@ -1486,13 +1494,13 @@ function setSocialStatus(message, error = false) {
  socialStatus.dataset.error = String(error)
 }
 
-function socialPerson({ username, createdAt, hasPicture }, actions) {
+function socialPerson({ username, createdAt, hasPicture, relationship }, actions) {
  const row = document.createElement('div')
  row.className = 'social-row'
  const profile = createFriendButton({ player: username })
  const source = hasPicture ? pictureUrl(username) : null
  renderSocialAvatar(profile.querySelector('.friend-avatar'), source)
- profile.addEventListener('click', () => openSocialProfile(username, createdAt, source))
+ profile.addEventListener('click', () => openSocialProfile(username, createdAt, source, relationship === 'friend'))
  row.append(profile)
  const controls = document.createElement('div')
  controls.className = 'social-actions'
@@ -1509,7 +1517,7 @@ function socialPerson({ username, createdAt, hasPicture }, actions) {
  return row
 }
 
-function populateSocialList(list, entries, message, actions) {
+function populateSocialList(list, entries, message, actions = []) {
  list.replaceChildren(...entries.map(entry => socialPerson(entry, actions)))
  if (!entries.length) showEmptyList(list, message)
 }
@@ -1524,7 +1532,7 @@ async function refreshSocial() {
  try {
   const { friends, incoming, outgoing } = await accountRequest('/api/social')
   if (version !== socialLoadVersion || !socialDialog.open) return
-  populateSocialList(socialFriends, friends, 'No friends yet.', [['remove', 'Remove']])
+  populateSocialList(socialFriends, friends.map(friend => ({ ...friend, relationship: 'friend' })), 'No friends yet.')
   populateSocialList(socialIncoming, incoming, 'No incoming requests.', [['accept', 'Accept'], ['decline', 'Decline']])
   populateSocialList(socialOutgoing, outgoing, 'No sent requests.', [['cancel', 'Cancel']])
   setSocialStatus('')
@@ -1568,14 +1576,20 @@ async function updateSocial(action, username, button) {
  if (socialMutation) return
  socialMutation = true
  button.disabled = true
+ const removing = action === 'remove'
+ if (removing) socialProfileStatus.hidden = true
  try {
   await accountRequest('/api/social', 'POST', { action, username })
   if (!socialDialog.open) return
-  if (document.activeElement === button) socialDialog.querySelector('[aria-selected=true]').focus()
+  if (removing && socialProfile.open && socialProfileRemove.dataset.username === username) socialProfile.close()
+  if (removing || document.activeElement === button) socialDialog.querySelector('[aria-selected=true]').focus()
   await refreshSocial()
   if (!socialResults.hidden) await searchSocial()
  } catch (error) {
-  if (socialDialog.open) setSocialStatus(error.message, true)
+  if (removing && socialProfile.open && socialProfileRemove.dataset.username === username) {
+   socialProfileStatus.textContent = error.message
+   socialProfileStatus.hidden = false
+  } else if (socialDialog.open) setSocialStatus(error.message, true)
  } finally {
   button.disabled = false
   socialMutation = false
@@ -1696,9 +1710,14 @@ const pictureKey = user => 'boardwise.profile-picture.' + user.id
 const ratingsKey = user => 'boardwise.chess-com-ratings.' + user.id
 const profileRatings = document.querySelector('#profile-ratings')
 const socialProfile = document.querySelector('#social-profile')
+const socialProfileRemove = document.querySelector('#social-profile-remove')
+const socialProfileStatus = document.querySelector('#social-profile-status')
+socialProfileRemove.addEventListener('click', () => {
+ void updateSocial('remove', socialProfileRemove.dataset.username, socialProfileRemove)
+})
 const socialRatings = profileRatings.cloneNode(true)
 socialRatings.removeAttribute('id')
-socialProfile.querySelector('.auth-account').append(socialRatings)
+socialProfileRemove.before(socialRatings)
 
 function formatJoinDate(createdAt) {
  const joined = createdAt ? new Date(createdAt) : null
@@ -1706,7 +1725,10 @@ function formatJoinDate(createdAt) {
   ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(joined) : 'Unavailable'
 }
 
-function openSocialProfile(username, createdAt, source) {
+function openSocialProfile(username, createdAt, source, isFriend) {
+ socialProfileRemove.hidden = !isFriend
+ socialProfileRemove.dataset.username = username
+ socialProfileStatus.hidden = true
  socialProfile.querySelector('#social-profile-name').textContent = username
  socialProfile.querySelector('#social-profile-joined').textContent = formatJoinDate(createdAt)
  renderSocialAvatar(socialProfile.querySelector('#social-profile-avatar'), source)
