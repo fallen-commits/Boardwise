@@ -1,11 +1,13 @@
 import argon2 from 'argon2'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { connectDatabase, queryDatabase } from './db.js'
-import { validateLogin, validateRegistration } from './validation.js'
+import { extractChessComRatings, validateLogin, validateProfilePicture, validateRegistration } from './validation.js'
 
 const COOKIE_NAME = 'boardwise_session'
 const SESSION_SECONDS = 30 * 24 * 60 * 60
 const MAX_BODY_BYTES = 16 * 1024
+const MAX_PROFILE_PICTURE_BYTES = 1024 * 1024
+const PUBLIC_USER_COLUMNS = 'id, username, created_at, chess_com_username, chess_com_bullet_rating, chess_com_blitz_rating, chess_com_rapid_rating, (profile_picture IS NOT NULL) AS has_profile_picture'
 const rateLimits = new Map()
 
 function sendJson(response, status, payload) {
@@ -95,7 +97,20 @@ function requireBrowserRequest(request) {
 }
 
 function publicUser(row) {
-  return { id: row.id, username: row.username, createdAt: row.created_at }
+  const ratings = {
+    bullet: row.chess_com_bullet_rating,
+    blitz: row.chess_com_blitz_rating,
+    rapid: row.chess_com_rapid_rating,
+  }
+  const hasRatings = Object.values(ratings).some(Number.isInteger)
+  return {
+    id: row.id,
+    username: row.username,
+    createdAt: row.created_at,
+    chessComUsername: row.chess_com_username ?? null,
+    chessComRatings: hasRatings ? ratings : null,
+    hasProfilePicture: Boolean(row.has_profile_picture),
+  }
 }
 
 async function createSession(client, userId) {
@@ -126,7 +141,7 @@ async function register(request, response) {
   try {
     await client.query('BEGIN')
     const result = await client.query(
-      'INSERT INTO users (id, username, username_normalized, email, email_normalized, password_hash) VALUES ($1, $2, $3, $4, $5, $6) RETURNING id, username, created_at',
+      'INSERT INTO users (id, username, username_normalized, email, email_normalized, password_hash) VALUES ($1, $2, $3, $4, $5, $6) RETURNING ' + PUBLIC_USER_COLUMNS,
       [randomUUID(), account.username, account.usernameNormalized, account.email, account.emailNormalized, passwordHash],
     )
     const user = result.rows[0]
@@ -158,7 +173,7 @@ async function login(request, response) {
 
   const credentials = checked.value
   const found = await queryDatabase(
-    'SELECT id, username, password_hash, created_at FROM users WHERE username_normalized = $1 OR email_normalized = $1 LIMIT 1',
+    'SELECT password_hash, ' + PUBLIC_USER_COLUMNS + ' FROM users WHERE username_normalized = $1 OR email_normalized = $1 LIMIT 1',
     [credentials.identifier],
   )
   const user = found.rows[0]
@@ -187,7 +202,7 @@ async function currentUser(request, response) {
   if (!token) return sendJson(response, 401, { error: 'not_authenticated', message: 'You are not signed in.' })
 
   const found = await queryDatabase(
-    'SELECT u.id, u.username, u.created_at FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
+    'SELECT u.id, u.username, u.created_at, u.chess_com_username, u.chess_com_bullet_rating, u.chess_com_blitz_rating, u.chess_com_rapid_rating, (u.profile_picture IS NOT NULL) AS has_profile_picture FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
     [hashToken(token)],
   )
 
@@ -209,17 +224,36 @@ async function logout(request, response) {
   return sendJson(response, 200, { ok: true })
 }
 
+async function authenticatedUser(request, response) {
+  const token = readCookie(request, COOKIE_NAME)
+  if (!token) throw httpError(401, 'not_authenticated', 'You are not signed in.')
+
+  const found = await queryDatabase(
+    'SELECT u.id FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
+    [hashToken(token)],
+  )
+
+  if (!found.rows.length) {
+    setSessionCookie(response, '', 0)
+    throw httpError(401, 'not_authenticated', 'Your session has expired.')
+  }
+
+  return found.rows[0]
+}
+
 function handleFailure(error, response) {
   const code = error?.code
   const unavailable = [
     'BOARDWISE_DB_CONFIG', 'ECONNREFUSED', 'ENOTFOUND', 'EHOSTUNREACH',
-    '28P01', '3D000', '42P01',
+    '28P01', '3D000', '42P01', '42703',
   ].includes(code) || (typeof code === 'string' && code.startsWith('08'))
 
   if (unavailable) {
     const message = code === '42P01'
       ? 'The account database has not been initialized. Run npm run migrate.'
-      : 'The account database is not ready. Check DATABASE_URL and PostgreSQL.'
+      : code === '42703'
+        ? 'The account database schema needs updating. Run npm run migrate.'
+        : 'The account database is not ready. Check DATABASE_URL and PostgreSQL.'
     return sendJson(response, 503, { error: 'database_unavailable', message })
   }
 
@@ -237,8 +271,7 @@ function validateChessComLookup(request, username, kind) {
 
 }
 
-async function chessComRatings(request, response, username) {
-  validateChessComLookup(request, username, 'ratings')
+async function fetchChessComRatings(username) {
   let stats
   try {
     stats = await fetch('https://api.chess.com/pub/player/' + username.toLowerCase() + '/stats', {
@@ -252,12 +285,98 @@ async function chessComRatings(request, response, username) {
   }
   const data = stats.ok ? await stats.json().catch(() => null) : null
   if (!data) throw httpError(502, 'chess_com_unavailable', 'Could not load ratings from Chess.com. Try again.')
-  const ratings = {}
-  for (const mode of ['bullet', 'blitz', 'rapid']) {
-    const rating = data['chess_' + mode]?.last?.rating
-    if (Number.isInteger(rating) && rating > 0) ratings[mode] = rating
-  }
+  return extractChessComRatings(data)
+}
+
+async function chessComRatings(request, response, username) {
+  validateChessComLookup(request, username, 'ratings')
+  const ratings = await fetchChessComRatings(username)
+  if (!ratings) throw httpError(502, 'chess_com_unavailable', 'Could not read ratings from Chess.com. Try again.')
   sendJson(response, 200, { ratings })
+}
+
+async function importChessCom(request, response) {
+  requireBrowserRequest(request)
+  const account = await authenticatedUser(request, response)
+  const input = await readJson(request)
+  const username = typeof input?.username === 'string' ? input.username.trim() : ''
+  validateChessComLookup(request, username, 'import')
+
+  const ratings = await fetchChessComRatings(username)
+  if (!ratings) throw httpError(502, 'chess_com_unavailable', 'Could not read ratings from Chess.com. Try again.')
+
+  try {
+    const saved = await queryDatabase(
+      'UPDATE users SET chess_com_username = $1, chess_com_bullet_rating = $2, chess_com_blitz_rating = $3, chess_com_rapid_rating = $4 WHERE id = $5 RETURNING ' + PUBLIC_USER_COLUMNS,
+      [username.toLowerCase(), ratings.bullet ?? null, ratings.blitz ?? null, ratings.rapid ?? null, account.id],
+    )
+    return sendJson(response, 200, { user: publicUser(saved.rows[0]) })
+  } catch (error) {
+    if (error.code === '23505') {
+      throw httpError(409, 'chess_com_already_linked', 'That Chess.com account is already linked to another Boardwise account.')
+    }
+    throw error
+  }
+}
+
+async function readProfilePicture(request) {
+  const contentType = String(request.headers['content-type'] || '').split(';')[0].trim().toLowerCase()
+  let size = 0
+  const chunks = []
+
+  for await (const chunk of request) {
+    size += chunk.length
+    if (size > MAX_PROFILE_PICTURE_BYTES) {
+      throw httpError(413, 'profile_picture_too_large', 'Profile pictures must be 1 MB or smaller.')
+    }
+    chunks.push(chunk)
+  }
+
+  const image = Buffer.concat(chunks)
+  const checked = validateProfilePicture(image, contentType)
+  if (!checked.ok) throw httpError(checked.status, checked.code, checked.message)
+  return image
+}
+
+async function profilePicture(request, response, method) {
+  const account = await authenticatedUser(request, response)
+
+  if (method === 'GET') {
+    const found = await queryDatabase(
+      'SELECT profile_picture, profile_picture_content_type FROM users WHERE id = $1 LIMIT 1',
+      [account.id],
+    )
+    const picture = found.rows[0]
+    if (!picture?.profile_picture) {
+      return sendJson(response, 404, { error: 'picture_not_found', message: 'No profile picture has been saved.' })
+    }
+
+    response.statusCode = 200
+    response.setHeader('Content-Type', picture.profile_picture_content_type)
+    response.setHeader('Content-Length', String(picture.profile_picture.length))
+    response.setHeader('Cache-Control', 'private, no-store')
+    response.end(picture.profile_picture)
+    return
+  }
+
+  requireBrowserRequest(request)
+
+  if (method === 'POST') {
+    const image = await readProfilePicture(request)
+    await queryDatabase(
+      "UPDATE users SET profile_picture = $1, profile_picture_content_type = 'image/webp' WHERE id = $2",
+      [image, account.id],
+    )
+    return sendJson(response, 200, { ok: true, hasProfilePicture: true })
+  }
+
+  if (method === 'DELETE') {
+    await queryDatabase(
+      'UPDATE users SET profile_picture = NULL, profile_picture_content_type = NULL WHERE id = $1',
+      [account.id],
+    )
+    return sendJson(response, 200, { ok: true, hasProfilePicture: false })
+  }
 }
 
 async function chessComAvatar(request, response, username) {
@@ -316,7 +435,9 @@ async function handle(request, response) {
   try {
     if (route === '/api/health' && method === 'GET') return sendJson(response, 200, { ok: true })
     if (route === '/api/chess-com/ratings' && method === 'GET') return await chessComRatings(request, response, searchParams.get('username') ?? '')
+    if (route === '/api/chess-com/import' && method === 'POST') return await importChessCom(request, response)
     if (route === '/api/chess-com/avatar' && method === 'GET') return await chessComAvatar(request, response, searchParams.get('username') ?? '')
+    if (route === '/api/profile/picture' && ['GET', 'POST', 'DELETE'].includes(method)) return await profilePicture(request, response, method)
     if (route === '/api/me' && method === 'GET') return await currentUser(request, response)
     if (route === '/api/auth/register' && method === 'POST') return await register(request, response)
     if (route === '/api/auth/login' && method === 'POST') return await login(request, response)

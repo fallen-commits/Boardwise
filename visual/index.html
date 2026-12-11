@@ -1519,22 +1519,59 @@ cropDialog.addEventListener('close', () => {
  crop = null
  cropCanvas.getContext('2d').clearRect(0, 0, cropCanvas.width, cropCanvas.height)
 })
-document.querySelector('#profile-crop-save').addEventListener('click', () => {
+document.querySelector('#profile-crop-save').addEventListener('click', async () => {
  if (!crop || signedInUser?.id !== crop.userId) {
   cropDialog.close()
   return
  }
+
+ const button = document.querySelector('#profile-crop-save')
+ const userId = crop.userId
+ button.disabled = true
+ cropError.hidden = true
  try {
-  const source = cropCanvas.toDataURL('image/webp', 0.85)
-  localStorage.setItem(pictureKey(signedInUser), source)
-  displayProfilePicture(source)
+  const blob = await new Promise(resolve => cropCanvas.toBlob(resolve, 'image/webp', 0.85))
+  if (!blob) throw new Error('Could not prepare the profile picture.')
+  await accountRequest('/api/profile/picture', 'POST', blob)
+  if (signedInUser?.id !== userId) {
+   cropDialog.close()
+   return
+  }
+  signedInUser = { ...signedInUser, hasProfilePicture: true }
+  displayProfilePicture('/boardwise/api/profile/picture?v=' + Date.now())
   cropDialog.close()
-  setAuthFeedback('Profile picture saved on this browser.')
- } catch {
-  cropError.textContent = 'Could not save the picture. Check browser storage and try again.'
+  setAuthFeedback('Profile picture saved to your Boardwise account.')
+ } catch (error) {
+  cropError.textContent = error.message || 'Could not save the profile picture. Try again.'
   cropError.hidden = false
+ } finally {
+  button.disabled = false
  }
 })
+
+const legacyPictureUploads = new Set()
+
+async function syncLegacyProfilePicture(user, source) {
+ if (legacyPictureUploads.has(user.id)) return
+ legacyPictureUploads.add(user.id)
+ try {
+  const response = await fetch(source)
+  if (!response.ok) throw new Error('Could not read the saved browser picture.')
+  const blob = await response.blob()
+  if (blob.type !== 'image/webp') throw new Error('The saved browser picture is not WebP.')
+  if (signedInUser?.id !== user.id) return
+  await accountRequest('/api/profile/picture', 'POST', blob)
+  localStorage.removeItem(pictureKey(user))
+  if (signedInUser?.id === user.id) {
+   signedInUser = { ...signedInUser, hasProfilePicture: true }
+   displayProfilePicture('/boardwise/api/profile/picture?v=' + Date.now())
+  }
+ } catch {
+  // Keep the legacy image on this browser if it cannot be synced.
+ } finally {
+  legacyPictureUploads.delete(user.id)
+ }
+}
 
 function setSignedInUser(user) {
  signedInUser = user || null
@@ -1547,11 +1584,18 @@ function setSignedInUser(user) {
  const joined = signedInUser?.createdAt ? new Date(signedInUser.createdAt) : null
  profileJoinDate.textContent = joined && Number.isFinite(joined.getTime())
   ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(joined) : 'Unavailable'
- let photo = null
- try { if (signedInUser) photo = localStorage.getItem(pictureKey(signedInUser)) } catch { /* Storage is optional. */ }
+
+ let photo = signedInUser?.hasProfilePicture ? '/boardwise/api/profile/picture' : null
+ if (!photo && signedInUser) {
+  try { photo = localStorage.getItem(pictureKey(signedInUser)) } catch { /* Storage is optional. */ }
+  if (photo) void syncLegacyProfilePicture(signedInUser, photo)
+ }
  displayProfilePicture(photo)
- let ratings = null
- try { if (signedInUser) ratings = JSON.parse(localStorage.getItem(ratingsKey(signedInUser))) } catch { /* Storage is optional. */ }
+
+ let ratings = signedInUser?.chessComRatings ?? null
+ if (!ratings && signedInUser) {
+  try { ratings = JSON.parse(localStorage.getItem(ratingsKey(signedInUser))) } catch { /* Storage is optional. */ }
+ }
  displayProfileRatings(ratings)
 }
 
@@ -1613,13 +1657,12 @@ chessImportForm.addEventListener('submit', async event => {
  chessImportError.hidden = true
  try {
   const query = '?username=' + encodeURIComponent(username)
-  const response = await fetch('/boardwise/api/chess-com/ratings' + query, { signal })
-  const data = await response.json().catch(() => ({}))
-  if (!response.ok || !data.ratings) throw new Error(data.message || 'Could not import the Chess.com ratings.')
+  const result = await accountRequest('/api/chess-com/import', 'POST', { username })
+  if (!result.user) throw new Error('The Chess.com ratings could not be saved.')
   if (signedInUser?.id !== user.id || signal.aborted || !chessImportDialog.open) return
-  localStorage.setItem(ratingsKey(user), JSON.stringify(data.ratings))
-  displayProfileRatings(data.ratings)
-  setAuthFeedback('Chess.com ratings imported.')
+  localStorage.removeItem(ratingsKey(user))
+  setSignedInUser(result.user)
+  setAuthFeedback('Chess.com ratings saved to your Boardwise account.')
   try {
    const avatar = await fetch('/boardwise/api/chess-com/avatar' + query, { signal })
    if (!avatar.ok) throw new Error('Picture unavailable')
@@ -1627,7 +1670,7 @@ chessImportForm.addEventListener('submit', async event => {
   } catch {
    if (chessImportDialog.open && !signal.aborted) {
     chessImportDialog.close()
-    setAuthFeedback('Chess.com ratings imported. No profile picture was available to import.')
+    setAuthFeedback('Chess.com ratings saved. No profile picture was available to import.')
    }
   }
  } catch (error) {
@@ -1662,15 +1705,22 @@ profilePictureInput.addEventListener('change', async () => {
   profilePictureRemove.disabled = false
  }
 })
-profilePictureRemove.addEventListener('click', () => {
- if (!signedInUser) return
+profilePictureRemove.addEventListener('click', async () => {
+ if (!signedInUser || profilePictureRemove.disabled) return
+ const user = signedInUser
+ profilePictureRemove.disabled = true
  try {
-  localStorage.removeItem(pictureKey(signedInUser))
+  await accountRequest('/api/profile/picture', 'DELETE')
+  if (signedInUser?.id !== user.id) return
+  signedInUser = { ...signedInUser, hasProfilePicture: false }
+  try { localStorage.removeItem(pictureKey(user)) } catch { /* Storage is optional. */ }
   displayProfilePicture(null)
   profilePictureButton.focus()
-  setAuthFeedback('Profile picture removed.')
- } catch {
-  setAuthFeedback('Could not remove the picture from browser storage.', true)
+  setAuthFeedback('Profile picture removed from your Boardwise account.')
+ } catch (error) {
+  setAuthFeedback(error.message || 'Could not remove the profile picture.', true)
+ } finally {
+  profilePictureRemove.disabled = false
  }
 })
 document.querySelector('#profile-change-username').addEventListener('click', () => {
@@ -1689,10 +1739,11 @@ async function accountRequest(url, method = 'GET', body = undefined) {
   throw new Error('Accounts require Boardwise to be opened from its hosted website. The offline HTML preview remains local-only.')
  }
  const headers = {}
+ const binaryBody = typeof Blob !== 'undefined' && body instanceof Blob
  if (body !== undefined) {
-  headers['Content-Type'] = 'application/json'
-  headers['X-Boardwise-Request'] = '1'
+  headers['Content-Type'] = binaryBody ? (body.type || 'application/octet-stream') : 'application/json'
  }
+ if (!['GET', 'HEAD'].includes(method)) headers['X-Boardwise-Request'] = '1'
 
  let response
  try {
@@ -1700,7 +1751,7 @@ async function accountRequest(url, method = 'GET', body = undefined) {
    method,
    credentials: 'same-origin',
    headers,
-   body: body === undefined ? undefined : JSON.stringify(body),
+   body: body === undefined ? undefined : (binaryBody ? body : JSON.stringify(body)),
   })
  } catch {
   throw new Error('Could not reach the account server. Make sure Boardwise and PostgreSQL are running.')
