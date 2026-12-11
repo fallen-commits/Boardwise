@@ -242,9 +242,11 @@ dialog .btn{margin-top:14px}
 .social-shell{grid-template-rows:auto auto minmax(0,1fr)}
 .settings-tabs.social-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .social-empty{color:var(--muted);padding:12px 4px;font-size:13px}
-.social-search,.social-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
-.social-search{margin-bottom:10px}
-.social-search input{min-width:0;flex:1}
+.social-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.social-search{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px;margin-bottom:10px;padding:3px;background:var(--paper);border-radius:calc(5px * var(--corner-scale))}
+.social-search input{width:100%;min-width:0;min-height:36px;background:transparent}
+.social-search input:focus-visible,.social-search .btn:focus-visible{outline-offset:-2px}
+.social-search .btn{--button-base:var(--hover)}
 .social-shell .btn{margin:0}
 .social-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .social-row .friend-list-item{min-width:0;white-space:normal;overflow-wrap:anywhere}
@@ -850,7 +852,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <p id="social-status" role="status"></p>
    <section id="social-friends" role="tabpanel" aria-labelledby="social-tab-friends">
     <div class="social-search">
-     <input id="social-search" class="online-select" type="search" maxlength="20" aria-label="Search by username" placeholder="Search by username" autocomplete="off">
+     <input id="social-search" class="online-select" type="text" role="searchbox" maxlength="20" aria-label="Search by username" placeholder="Search by username" autocomplete="off">
      <button id="social-search-button" class="btn" type="button">Search</button>
     </div>
     <div class="online-list" id="social-search-results" aria-label="User search results" aria-live="polite" hidden></div>
