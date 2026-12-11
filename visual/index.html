@@ -1559,6 +1559,7 @@ async function syncLegacyProfilePicture(user, source) {
   if (!response.ok) throw new Error('Could not read the saved browser picture.')
   const blob = await response.blob()
   if (blob.type !== 'image/webp') throw new Error('The saved browser picture is not WebP.')
+  if (signedInUser?.id !== user.id) return
   await accountRequest('/api/profile/picture', 'POST', blob)
   localStorage.removeItem(pictureKey(user))
   if (signedInUser?.id === user.id) {
