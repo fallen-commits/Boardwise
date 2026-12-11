@@ -437,7 +437,7 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 .profile-crop-zoom input{flex:1;min-width:0;accent-color:var(--lime)}
 .profile-crop-controls .btn{margin:0}
 .profile-crop-error{color:var(--error-ink);font-size:12px}
-.auth-account #auth-logout{width:100%;margin:0}
+.auth-account :is(#auth-logout,#profile-chess-import){width:100%;margin:0}
 .auth-feedback{margin:0;padding:8px 16px 12px;color:var(--muted);font-size:12px}
 .auth-feedback:empty{padding:0}
 .auth-feedback[data-error=true]{color:var(--error-ink)}
@@ -742,6 +742,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
        <div><dt>Join date</dt><dd id="auth-join-date"></dd></div>
       </dl>
      </div>
+     <button class="btn" id="profile-chess-import" type="button">Import from Chess.com</button>
      <ul class="profile-ratings" aria-label="Rating previews">
       <li><strong>Bullet</strong><span>800 Elo</span><small>0-0</small></li>
       <li><strong>Blitz</strong><span>800 Elo</span><small>0-0</small></li>
@@ -752,6 +753,17 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    </div>
    <p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p>
   </div>
+ </dialog>
+ <dialog id="chess-import-dialog" class="profile-crop-dialog" aria-labelledby="chess-import-title">
+  <header class="settings-header">
+   <h2 id="chess-import-title">Import from Chess.com</h2>
+   <button class="icon-button" id="chess-import-close" type="button" aria-label="Cancel Chess.com import"><i data-icon="close"></i></button>
+  </header>
+  <form id="chess-import-form" class="profile-crop-controls">
+   <label class="challenge-field">Chess.com username<input class="online-select" name="username" required maxlength="30" autocomplete="off"></label>
+   <p id="chess-import-error" class="profile-crop-error" role="alert" hidden></p>
+   <button class="btn start" type="submit">Import picture</button>
+  </form>
  </dialog>
  <dialog id="profile-crop-dialog" class="profile-crop-dialog" aria-labelledby="profile-crop-title">
   <header class="settings-header">
@@ -1551,6 +1563,59 @@ function showAuthMode(mode) {
  setAuthFeedback('')
 }
 
+async function prepareProfileCrop(file, user, sourceDialog, signal) {
+ const image = await createImageBitmap(file)
+ if (signedInUser?.id !== user.id || !sourceDialog.open || signal?.aborted) {
+  image.close()
+  return
+ }
+ if (sourceDialog !== authDialog) sourceDialog.close()
+ crop = { image, userId: user.id, x: image.width / 2, y: image.height / 2 }
+ cropZoom.value = '1'
+ cropError.hidden = true
+ drawProfileCrop()
+ cropDialog.showModal()
+}
+
+const chessImportDialog = document.querySelector('#chess-import-dialog')
+const chessImportForm = document.querySelector('#chess-import-form')
+const chessImportError = document.querySelector('#chess-import-error')
+let chessImportRequest
+document.querySelector('#profile-chess-import').addEventListener('click', () => {
+ chessImportForm.reset()
+ chessImportError.hidden = true
+ chessImportDialog.showModal()
+})
+document.querySelector('#chess-import-close').addEventListener('click', () => chessImportDialog.close())
+chessImportDialog.addEventListener('close', () => chessImportRequest?.abort())
+chessImportForm.addEventListener('submit', async event => {
+ event.preventDefault()
+ const user = signedInUser
+ const button = chessImportForm.querySelector('[type=submit]')
+ if (!user || button.disabled) return
+ chessImportRequest = new AbortController()
+ const { signal } = chessImportRequest
+ const username = chessImportForm.elements.username.value.trim()
+ button.disabled = true
+ chessImportError.hidden = true
+ try {
+  const response = await fetch('/boardwise/api/chess-com/avatar?username=' + encodeURIComponent(username), { signal })
+  if (!response.ok) {
+   const error = await response.json().catch(() => ({}))
+   throw new Error(error.message || 'Could not import the Chess.com picture.')
+  }
+  await prepareProfileCrop(await response.blob(), user, chessImportDialog, signal)
+ } catch (error) {
+  if (chessImportDialog.open && !signal.aborted) {
+   chessImportError.textContent = error.message
+   chessImportError.hidden = false
+  }
+ } finally {
+  chessImportRequest = null
+  button.disabled = false
+ }
+})
+
 profilePictureButton.addEventListener('click', () => profilePictureInput.click())
 profilePictureInput.addEventListener('change', async () => {
  const file = profilePictureInput.files[0]
@@ -1564,16 +1629,7 @@ profilePictureInput.addEventListener('change', async () => {
  profilePictureButton.disabled = true
  profilePictureRemove.disabled = true
  try {
-  const image = await createImageBitmap(file)
-  if (signedInUser?.id !== user.id || !authDialog.open) {
-   image.close()
-   return
-  }
-  crop = { image, userId: user.id, x: image.width / 2, y: image.height / 2 }
-  cropZoom.value = '1'
-  cropError.hidden = true
-  drawProfileCrop()
-  cropDialog.showModal()
+  await prepareProfileCrop(file, user, authDialog)
  } catch {
   if (signedInUser?.id === user.id) setAuthFeedback('Could not open that picture. Try a different image.', true)
  } finally {

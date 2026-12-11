@@ -227,16 +227,68 @@ function handleFailure(error, response) {
   return sendJson(response, 500, { error: 'server_error', message: 'Something went wrong. Please try again.' })
 }
 
+async function chessComAvatar(request, response, username) {
+  if (!/^[a-z0-9_-]{1,30}$/i.test(username)) {
+    throw httpError(400, 'invalid_username', 'Enter a Chess.com username.')
+  }
+  if (checkRateLimit(request, 'chess-com-avatar', 20, 60_000)) {
+    throw httpError(429, 'rate_limited', 'Too many imports. Try again in a minute.')
+  }
+
+  const options = { redirect: 'error', signal: AbortSignal.timeout(10_000) }
+  let image
+  try {
+    const profile = await fetch('https://api.chess.com/pub/player/' + username.toLowerCase(), options)
+    if (profile.status === 404) {
+      throw httpError(404, 'chess_com_player_missing', 'That Chess.com username was not found.')
+    }
+    if (!profile.ok) throw new Error('Chess.com profile request failed')
+    const { avatar } = await profile.json()
+    if (!avatar) throw httpError(404, 'chess_com_avatar_missing', 'This player has no public profile picture.')
+    const url = new URL(avatar)
+    if (url.origin !== 'https://images.chesscomfiles.com' || url.username || url.password) {
+      throw new Error('Unexpected avatar host')
+    }
+    image = await fetch(url, options)
+  } catch (error) {
+    if (error.status) throw error
+    throw httpError(502, 'chess_com_unavailable', 'Could not load the Chess.com picture. Try again or import an image file.')
+  }
+
+  const type = image.headers.get('content-type')?.split(';')[0]
+  if (!image.ok || !image.body || !/^image\/(jpeg|png|webp|gif|avif)$/.test(type)) {
+    await image.body?.cancel()
+    throw httpError(502, 'chess_com_invalid_avatar', 'Chess.com did not return a supported picture.')
+  }
+  const chunks = []
+  let size = 0
+  try {
+    for await (const chunk of image.body) {
+      size += chunk.length
+      if (size > 5 * 1024 * 1024) {
+        throw httpError(413, 'chess_com_avatar_too_large', 'That Chess.com profile picture is too large.')
+      }
+      chunks.push(chunk)
+    }
+  } catch (error) {
+    if (error.status) throw error
+    throw httpError(502, 'chess_com_unavailable', 'Could not finish loading the Chess.com picture.')
+  }
+  response.setHeader('Content-Type', type)
+  response.end(Buffer.concat(chunks))
+}
+
 async function handle(request, response) {
   response.setHeader('X-Content-Type-Options', 'nosniff')
   response.setHeader('Referrer-Policy', 'same-origin')
   response.setHeader('Cache-Control', 'no-store')
 
-  const route = new URL(request.url || '/', 'http://localhost').pathname
+  const { pathname: route, searchParams } = new URL(request.url || '/', 'http://localhost')
   const method = request.method || 'GET'
 
   try {
     if (route === '/api/health' && method === 'GET') return sendJson(response, 200, { ok: true })
+    if (route === '/api/chess-com/avatar' && method === 'GET') return await chessComAvatar(request, response, searchParams.get('username') ?? '')
     if (route === '/api/me' && method === 'GET') return await currentUser(request, response)
     if (route === '/api/auth/register' && method === 'POST') return await register(request, response)
     if (route === '/api/auth/login' && method === 'POST') return await login(request, response)
