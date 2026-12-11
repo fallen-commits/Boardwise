@@ -2,7 +2,7 @@ import { queryDatabase } from './db.js'
 
 export async function listFriendships(userId) {
   const { rows } = await queryDatabase(
-    `SELECT u.username, u.profile_picture IS NOT NULL AS "hasPicture", f.requested_by, f.accepted_at
+    `SELECT u.username, u.created_at AS "createdAt", u.profile_picture IS NOT NULL AS "hasPicture", f.requested_by, f.accepted_at
      FROM friendships f
      JOIN users u ON u.id = CASE WHEN f.user_low = $1 THEN f.user_high ELSE f.user_low END
      WHERE $1 IN (f.user_low, f.user_high)
@@ -12,14 +12,14 @@ export async function listFriendships(userId) {
   const lists = { friends: [], incoming: [], outgoing: [] }
   for (const row of rows) {
     const list = row.accepted_at ? 'friends' : row.requested_by === userId ? 'outgoing' : 'incoming'
-    lists[list].push({ username: row.username, hasPicture: row.hasPicture })
+    lists[list].push({ username: row.username, createdAt: row.createdAt, hasPicture: row.hasPicture })
   }
   return lists
 }
 
 export async function searchFriendships(userId, prefix) {
   const { rows } = await queryDatabase(
-    `SELECT u.username, u.profile_picture IS NOT NULL AS "hasPicture",
+    `SELECT u.username, u.created_at AS "createdAt", u.profile_picture IS NOT NULL AS "hasPicture",
        CASE WHEN f.accepted_at IS NOT NULL THEN 'friend'
             WHEN f.requested_by = $1 THEN 'outgoing'
             WHEN f.requested_by IS NOT NULL THEN 'incoming'

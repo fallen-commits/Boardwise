@@ -51,10 +51,12 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
       }
     }
 
+    const joinDates = new Map()
     const password = 'FriendshipTestPassword2026'
     async function register(username) {
       const result = await request('/auth/register', { body: { username, email: username + '@example.test', password } })
       assert.equal(result.status, 201, JSON.stringify(result.data))
+      joinDates.set(username, result.data.user.createdAt)
       return result
     }
     async function login(username) {
@@ -72,7 +74,10 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     async function expectLists(cookie, expected) {
       const result = await request('/social', { cookie })
       assert.equal(result.status, 200)
-      assert.deepEqual(result.data, { ...empty, ...expected })
+      const lists = { ...empty, ...expected }
+      for (const [list, entries] of Object.entries(lists)) {
+        assert.deepEqual(result.data[list], entries.map(entry => ({ ...entry, createdAt: joinDates.get(entry.username) })))
+      }
     }
 
     const alice = await register('Alice_Test')
@@ -89,7 +94,7 @@ test('PostgreSQL friendship API enforces and persists the request lifecycle', {
     assert.equal((await act(aliceCookie, 'approve', 'Bob_Test')).status, 400)
 
     const matches = await request('/social/search?q=BOB_', { cookie: aliceCookie })
-    assert.deepEqual(matches.data, { users: [{ username: 'Bob_Test', hasPicture: false, relationship: 'available' }] })
+    assert.deepEqual(matches.data, { users: [{ username: 'Bob_Test', createdAt: joinDates.get('Bob_Test'), hasPicture: false, relationship: 'available' }] })
     assert.deepEqual((await request('/social/search?q=alice', { cookie: aliceCookie })).data, { users: [] })
     const simultaneous = await Promise.all([
       act(aliceCookie, 'send', 'Bob_Test', { userId: third.data.user.id }),

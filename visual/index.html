@@ -307,7 +307,6 @@ dialog .btn{margin-top:14px}
 .friend-avatar{width:29px;height:29px;background:#e1cdae;color:#32271f;display:grid;place-items:center;flex:none;font-weight:800;font-size:11px}
 .friend-profile{display:grid;justify-items:center;gap:6px;margin:1px 0 12px}
 .friend-avatar img{width:100%;height:100%;object-fit:cover}
-#panel-avatar{width:72px;height:72px;margin:0 auto 12px}
 .friend-profile .friend-avatar{width:58px;height:58px;font-size:22px}
 .friend-challenge{display:flex;flex:1;flex-direction:column}
 .friend-challenge .challenge-field{margin:4px 0}
@@ -440,7 +439,7 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 .profile-details > div + div{border-top:1px solid var(--rim)}
 .profile-details dt{color:var(--muted);font-size:13px}
 .profile-details dd{display:flex;align-items:center;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
-#auth-join-date{font-size:12px}
+.profile-join-date{font-size:12px}
 #profile-change-username{min-height:29px;flex:none;margin:0}
 .profile-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
 .profile-ratings li{display:grid;align-content:center;gap:6px;min-height:144px;padding:16px 4px;text-align:center;background:var(--paper);border-radius:var(--radius)}
@@ -756,7 +755,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </div>
       <dl class="profile-details">
        <div><dt>Username</dt><dd><strong id="auth-account-name"></strong><button class="btn" id="profile-change-username" type="button" aria-label="Change username">Change</button></dd></div>
-       <div><dt>Join date</dt><dd id="auth-join-date"></dd></div>
+       <div><dt>Join date</dt><dd id="auth-join-date" class="profile-join-date"></dd></div>
       </dl>
      </div>
      <button class="btn" id="profile-chess-import" type="button">Import from Chess.com</button>
@@ -795,10 +794,32 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button class="btn start" id="profile-crop-save" type="button">Set new profile picture</button>
   </div>
  </dialog>
+ <dialog data-tilt-card id="social-profile" class="popup-card auth-dialog" data-profile aria-labelledby="social-profile-title">
+  <form method="dialog" class="auth-shell">
+   <header class="settings-header">
+    <div class="auth-heading">
+     <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+     <h2 id="social-profile-title">Profile</h2>
+    </div>
+    <button class="icon-button" aria-label="Close profile"><i data-icon="close"></i></button>
+   </header>
+   <div class="settings-body auth-body">
+    <section class="auth-account">
+     <div class="profile-summary">
+      <div class="profile-picture"><div id="social-profile-avatar" class="avatar account-picture" aria-hidden="true"></div></div>
+      <dl class="profile-details">
+       <div><dt>Username</dt><dd><strong id="social-profile-name"></strong></dd></div>
+       <div><dt>Join date</dt><dd id="social-profile-joined" class="profile-join-date"></dd></div>
+      </dl>
+     </div>
+    </section>
+   </div>
+  </form>
+ </dialog>
  <dialog id="panel" class="popup-card" aria-labelledby="panel-title">
  <form method="dialog" class="popup-shell">
   <header class="settings-header"><h2 id="panel-title"></h2><button class="icon-button" aria-label="Close"><i data-icon="close"></i></button></header>
-  <div class="settings-body"><div id="panel-avatar" class="friend-avatar account-picture" aria-hidden="true" hidden></div><p id="panel-copy"></p></div>
+  <div class="settings-body"><p id="panel-copy"></p></div>
   <footer class="settings-actions">
    <button class="btn" id="reveal" type="button" hidden>Reveal solution</button>
    <button class="btn start">Done</button>
@@ -1463,13 +1484,13 @@ function setSocialStatus(message, error = false) {
  socialStatus.dataset.error = String(error)
 }
 
-function socialPerson({ username, hasPicture }, actions) {
+function socialPerson({ username, createdAt, hasPicture }, actions) {
  const row = document.createElement('div')
  row.className = 'social-row'
  const profile = createFriendButton({ player: username })
- profile.dataset.open = 'player'
- profile.dataset.player = username
- renderSocialAvatar(profile.querySelector('.friend-avatar'), hasPicture ? pictureUrl(username) : null)
+ const source = hasPicture ? pictureUrl(username) : null
+ renderSocialAvatar(profile.querySelector('.friend-avatar'), source)
+ profile.addEventListener('click', () => openSocialProfile(username, createdAt, source))
  row.append(profile)
  const controls = document.createElement('div')
  controls.className = 'social-actions'
@@ -1606,10 +1627,6 @@ document.addEventListener('click', event => {
  const [title, description] = panels[button.dataset.open](button.dataset.player, button.dataset.rating)
  document.querySelector('#panel-title').textContent = title
  copy.textContent = description
- const avatar = document.querySelector('#panel-avatar')
- const socialProfile = button.dataset.open === 'player' && button.closest('#social-dialog')
- avatar.hidden = !socialProfile
- renderSocialAvatar(avatar, socialProfile ? button.querySelector('.friend-avatar img')?.src : null)
  reveal.hidden = button.dataset.open !== 'puzzle'
  panel.querySelector('footer .start').textContent = reveal.hidden ? 'Done' : 'Close'
  if (button.dataset.open === 'player' && button.closest('#search-results')) {
@@ -1676,6 +1693,24 @@ let signedInUser = null
 const pictureKey = user => 'boardwise.profile-picture.' + user.id
 const ratingsKey = user => 'boardwise.chess-com-ratings.' + user.id
 const profileRatings = document.querySelector('#profile-ratings')
+const socialProfile = document.querySelector('#social-profile')
+const socialRatings = profileRatings.cloneNode(true)
+socialRatings.removeAttribute('id')
+socialProfile.querySelector('.auth-account').append(socialRatings)
+
+function formatJoinDate(createdAt) {
+ const joined = createdAt ? new Date(createdAt) : null
+ return joined && Number.isFinite(joined.getTime())
+  ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(joined) : 'Unavailable'
+}
+
+function openSocialProfile(username, createdAt, source) {
+ socialProfile.querySelector('#social-profile-name').textContent = username
+ socialProfile.querySelector('#social-profile-joined').textContent = formatJoinDate(createdAt)
+ renderSocialAvatar(socialProfile.querySelector('#social-profile-avatar'), source)
+ socialProfile.showModal()
+}
+
 
 function displayProfileRatings(ratings) {
  profileRatings.setAttribute('aria-label', ratings ? 'Imported Chess.com ratings' : 'Rating previews')
@@ -1818,9 +1853,7 @@ function setSignedInUser(user) {
  authLabel.textContent = signedInUser ? signedInUser.username : 'Create an Account'
  authButton.setAttribute('aria-label', signedInUser ? signedInUser.username + ' account' : 'Create an Account')
  authAccountName.textContent = signedInUser ? signedInUser.username : ''
- const joined = signedInUser?.createdAt ? new Date(signedInUser.createdAt) : null
- profileJoinDate.textContent = joined && Number.isFinite(joined.getTime())
-  ? new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(joined) : 'Unavailable'
+ profileJoinDate.textContent = formatJoinDate(signedInUser?.createdAt)
  displayProfilePicture(signedInUser?.hasPicture ? pictureUrl(signedInUser.username) : null)
  void syncLocalPicture(signedInUser)
  let ratings = null
