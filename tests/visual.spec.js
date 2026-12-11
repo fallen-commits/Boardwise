@@ -29,7 +29,7 @@ test('localhost opens the dashboard and starts a playable game in its layout', a
   await expect(board(page).getByRole('status')).toHaveClass(/visually-hidden/)
   for (const [from, to] of [['e7', 'e5'], ['g2', 'g4'], ['d8', 'h4']]) await move(page, from, to)
   await expect(board(page).getByRole('status')).toHaveText('Black wins · Checkmate')
-  await expect(board(page).getByRole('status')).not.toHaveClass(/visually-hidden/)
+  await expect(board(page).getByRole('status')).toHaveClass(/visually-hidden/)
 })
 
 test('board settings update the playable board without resetting the game', async ({ page }) => {

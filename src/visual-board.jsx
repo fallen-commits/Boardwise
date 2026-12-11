@@ -120,7 +120,7 @@ function VisualGame({ appearance, victoryConfetti }) {
 
   return <>
     <PlayablePosition chess={shownPosition} last={history[cursor - 1]} finished={reviewing || Boolean(result)}
-      onMove={game.move} appearance={appearance} showTurn={false}
+      onMove={game.move} appearance={appearance} showTurn={false} showStatus={false}
       status={reviewing ? (cursor === 0 ? 'Starting Position' : 'Reviewing · ' + history[cursor - 1].san) : status || undefined} />
     {order.map((color, index) => createPortal(
       <CapturedPieces color={color} captured={captured[color]} set={appearance.set} />, captureSlots[index], color))}

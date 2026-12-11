@@ -64,5 +64,6 @@
   white-space: nowrap;
 }
 
-.captured { display: flex; flex-wrap: wrap; gap: 0 2px; }
+.captured { display: flex; flex-wrap: wrap; gap: 0 5px; }
+.captured-group { display: flex; flex-wrap: wrap; gap: 0 2px; }
 .captured .piece { width: 16px; height: 17px; font-size: 16px; }

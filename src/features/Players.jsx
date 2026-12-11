@@ -14,9 +14,14 @@ export function ChessClock({ remaining, active, running }) {
 export function CapturedPieces({ color, captured, set, artwork }) {
   if (!captured.length) return null
   const capturedColor = color === 'w' ? 'b' : 'w'
-  const names = captured.map(type => pieceNames[type]).join(', ')
+  const groups = new Map()
+  for (const type of captured) groups.set(type, (groups.get(type) ?? 0) + 1)
+  const names = [...groups].flatMap(([type, count]) => Array(count).fill(pieceNames[type])).join(', ')
   return <div className="captured" role="group" aria-label={`${colorName(color)} captured: ${names}`}>
-    {captured.map((type, index) => <Piece key={index} piece={{ color: capturedColor, type }} set={set} artwork={artwork} />)}
+    {[...groups].map(([type, count]) => <span className="captured-group" key={type}>
+      {Array.from({ length: count }, (_, index) => <Piece key={index} piece={{ color: capturedColor, type }}
+        set={set} artwork={artwork} />)}
+    </span>)}
   </div>
 }
 
