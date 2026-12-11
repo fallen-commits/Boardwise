@@ -39,7 +39,7 @@
   --move-duration: 145ms;
   --feedback: 260ms;
   --control: 38px;
-  --board-size: 512px;
+  --board-size: clamp(320px, calc(100dvh - 390px), 480px);
   --workspace: 1016px;
   --layer-marks: 2;
   --layer-focus: 3;
