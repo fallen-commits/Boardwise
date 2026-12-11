@@ -69,7 +69,7 @@ test('live SAN and move replay leave the game and clock running', async ({ page 
   await page.goto('/')
   await page.getByRole('link', { name: 'Start Game' }).click()
   const panel = page.getByRole('tabpanel', { name: 'Moves' })
-  await expect(panel.getByRole('button', { name: 'Starting Position' })).toBeVisible()
+  await expect(panel.getByText('Opening not yet identified', { exact: true })).toBeVisible()
   await expect(panel.getByRole('button', { name: 'Play replay' })).toBeDisabled()
 
   await move(page, 'e2', 'e4')

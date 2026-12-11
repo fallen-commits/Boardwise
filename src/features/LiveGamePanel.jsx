@@ -1,7 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { ChevronFirst, ChevronLast, ChevronLeft, ChevronRight, Flag, Handshake, Pause, Play } from 'lucide-react'
 import { colorName } from '../board/geometry.js'
 import { MoveList } from './GamePanel.jsx'
+import openingPositions from '../core/openings.tsv?raw'
+
+const openingNames = new Map(openingPositions.trimEnd().split('\n').slice(2).map(line => line.split('\t')))
+
+function identifyOpening(history) {
+  for (let index = history.length - 1; index >= 0; index--) {
+    const position = history[index].after.split(' ').slice(0, 4).join(' ')
+    const name = openingNames.get(position)
+    if (name) return name
+  }
+  return 'Opening not yet identified'
+}
 
 function GameDecision({ request, turn, onClose, onConfirm }) {
   const resign = request === 'resign'
@@ -30,6 +42,7 @@ export function LiveGamePanel({ history, cursor, playing, onNavigate, onToggleRe
   const scroll = useRef(null)
   const resignButton = useRef(null)
   const drawButton = useRef(null)
+  const opening = useMemo(() => identifyOpening(history), [history])
   const end = history.length
   const finished = Boolean(game.result)
   const decision = !finished && request?.ply === end ? request.kind : null
@@ -66,8 +79,7 @@ export function LiveGamePanel({ history, cursor, playing, onNavigate, onToggleRe
 
   return <>
     <div ref={scroll} className="local-game-moves" aria-label="Algebraic move notation">
-      <button type="button" className="local-position-row" aria-current={cursor === 0 ? 'step' : undefined}
-        onClick={() => onNavigate(0)}>Starting Position</button>
+      <p className="local-opening-name">{opening}</p>
       {end > 0 && <MoveList history={history} cursor={cursor} onNavigate={onNavigate} />}
     </div>
     <footer className="local-game-controls">
