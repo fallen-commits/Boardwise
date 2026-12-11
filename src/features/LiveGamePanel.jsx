@@ -12,7 +12,7 @@ function identifyOpening(history) {
     const name = openingNames.get(position)
     if (name) return name
   }
-  return 'Opening not yet identified'
+  return 'Starting Move'
 }
 
 function GameDecision({ request, turn, onClose, onConfirm }) {

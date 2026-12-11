@@ -343,7 +343,7 @@ dialog .btn{margin-top:14px}
 .online-regular:has(#online-local-game:not([hidden])) .online-panel-footer{display:none}
 .local-game-moves{flex:1;min-height:116px;max-height:clamp(160px,calc(100vh - 290px),535px);overflow:auto;overscroll-behavior:contain}
 .local-game-moves .button{border:0;color:var(--ink);background:transparent;cursor:pointer;text-align:left;font-size:14px}
-.local-opening-name{background:var(--paper);color:var(--ink);padding:9px 11px;border-radius:0;font-size:14px;font-weight:700;overflow-wrap:anywhere}
+.local-opening-name{background:var(--paper);color:var(--ink);padding:9px 11px;border-radius:0;font-size:13px;font-weight:700;overflow-wrap:anywhere}
 .local-game-moves .button:hover:not([aria-current=step]){background:var(--hover)}
 .local-game-moves [aria-current=step]{background:var(--field);color:var(--ink);font-weight:700}
 .local-game-moves button:focus-visible{outline-color:var(--muted);outline-offset:-2px}
@@ -358,6 +358,7 @@ dialog .btn{margin-top:14px}
 .local-game-actions{grid-template-columns:repeat(2,minmax(0,1fr))}
 .local-replay-controls .btn,.local-game-actions .btn{min-width:0;padding-inline:3px}
 .local-game-actions{position:relative}
+.local-game-actions > .btn{font-size:12px}
 .local-game-decision{
  position:absolute;z-index:2;inset-block-end:calc(100% + 6px);inset-inline-start:0;
  width:max-content;max-width:100%;display:grid;gap:5px;padding:6px;
