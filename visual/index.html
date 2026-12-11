@@ -88,7 +88,7 @@ main{margin-left:var(--nav-width);padding:17px clamp(19px,3vw,47px) 36px}
 .connection{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
 .connection-dot{width:8px;height:8px;border-radius:40%;background:#a5c29b;flex:none}
 .connection[data-offline] .connection-dot{background:#c8ad8d}
-.cards{display:grid;grid-template-columns:1.14fr repeat(2,minmax(0,1fr));gap:11px;align-items:stretch}
+.cards{display:grid;grid-template-columns:1.14fr repeat(3,minmax(0,1fr));gap:11px;align-items:stretch}
 .play-card,.feature,.history{border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .play-card,.feature{min-width:0;overflow:hidden}
 .play-card{background:var(--sidebar);color:var(--ink);padding:14px;display:flex;flex-direction:column}
@@ -607,6 +607,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <article class="feature" id="learn">
     <div class="feature-visual lesson"><div class="mini-board" data-position="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR" data-marks="27,28,35,36" role="img" aria-label="Opening position after e4, with the four center squares highlighted"></div></div>
     <div class="feature-copy"><div class="feature-title"><i data-icon="learn"></i><h3>Control the center</h3></div><button class="btn" data-open="lesson">Next Lesson <i data-icon="arrow"></i></button></div>
+   </article>
+   <article class="feature">
+    <div class="feature-visual review"><div class="mini-board" data-position="r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1" data-marks="45,62" role="img" aria-label="Sample middlegame position"></div></div>
+    <div class="feature-copy"><div class="feature-title"><i data-icon="history"></i><h3>Game History</h3></div><button class="btn" data-open="review-preview">Preview <i data-icon="arrow"></i></button></div>
    </article>
   </div>
   <section class="history" id="history" aria-labelledby="history-title">
@@ -1428,6 +1432,7 @@ const panels = {
  puzzle: () => ['Daily puzzle', 'White to move. Find a back-rank mate in one.'],
  lesson: () => ['Control the center', 'The four center squares help your pieces reach more of the board. From the starting position, 1. e4 occupies one of those squares and opens lines for your queen and bishop.'],
  player: (player, rating) => [player, 'Elo ' + rating],
+ 'review-preview': () => ['Game History Preview', 'This sample board shows what a position from a past game can look like.'],
  review: player => ['Review game against ' + player, 'This is a sample game. The Game History table shows its result, accuracy, and move count.']
 }
 document.addEventListener('click', event => {
