@@ -35,7 +35,9 @@ function celebrateWin(board) {
     { particleCount: 20, spread: 120, startVelocity: 25, decay: 0.92, scalar: 1.2 },
     { particleCount: 20, spread: 120, startVelocity: 45 },
   ]
-  for (const burst of bursts) confetti({ ...burst, origin, disableForReducedMotion: true })
+  for (const burst of bursts) {
+    confetti({ ...burst, origin, colors: ['#ffffff'], disableForReducedMotion: true })
+  }
 }
 
 function VisualGame({ appearance, victoryConfetti }) {
