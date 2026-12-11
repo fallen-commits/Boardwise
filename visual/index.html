@@ -88,7 +88,7 @@ main{margin-left:var(--nav-width);padding:17px clamp(19px,3vw,47px) 36px}
 .connection{display:flex;align-items:center;gap:7px;color:var(--muted);font-size:13px;font-weight:700;white-space:nowrap}
 .connection-dot{width:8px;height:8px;border-radius:40%;background:#a5c29b;flex:none}
 .connection[data-offline] .connection-dot{background:#c8ad8d}
-.cards{display:grid;grid-template-columns:1.14fr repeat(3,minmax(0,1fr));gap:11px;align-items:stretch}
+.cards{display:grid;grid-template-columns:1.14fr repeat(2,minmax(0,1fr));gap:11px;align-items:stretch}
 .play-card,.feature,.history{border-radius:var(--radius);box-shadow:var(--shadow-raised)}
 .play-card,.feature{min-width:0;overflow:hidden}
 .play-card{background:var(--sidebar);color:var(--ink);padding:14px;display:flex;flex-direction:column}
@@ -608,10 +608,6 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     <div class="feature-visual lesson"><div class="mini-board" data-position="rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1PPP/RNBQKBNR" data-marks="27,28,35,36" role="img" aria-label="Opening position after e4, with the four center squares highlighted"></div></div>
     <div class="feature-copy"><div class="feature-title"><i data-icon="learn"></i><h3>Control the center</h3></div><button class="btn" data-open="lesson">Next Lesson <i data-icon="arrow"></i></button></div>
    </article>
-   <article class="feature">
-    <div class="feature-visual review"><div class="mini-board" data-position="r1bq1rk1/ppp2ppp/2np1n2/2b1p3/2B1P3/2NP1N2/PPP2PPP/R1BQ1RK1" data-marks="45,62" role="img" aria-label="Middlegame position from the sample game against Rowan"></div></div>
-    <div class="feature-copy"><div class="feature-title"><i data-icon="history"></i><h3>vs. Rowan</h3></div><button class="btn" data-open="review" data-player="Rowan">Review Game <i data-icon="arrow"></i></button></div>
-   </article>
   </div>
   <section class="history" id="history" aria-labelledby="history-title">
    <header class="history-head"><div><h2 id="history-title">Game History</h2></div>
@@ -620,9 +616,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div class="table-scroll"><table>
     <thead><tr><th scope="col">Opponent</th><th scope="col">Time control</th><th scope="col">Result</th><th scope="col">Accuracy</th><th scope="col">Moves</th><th scope="col">Date</th><th scope="col">Review</th></tr></thead>
     <tbody>
-     <tr data-mode="blitz" data-player="Rowan" data-rating="1564"><td><span class="opponent"><span class="avatar"><i data-icon="user"></i></span>Rowan <span class="rating" aria-label="Elo 1564">1564</span></span></td><td>5 min · Blitz</td><td><span class="pill" title="Win">+1</span></td><td>84.6%</td><td>34</td><td>Dec 9, 2026</td><td><button class="btn" data-open="review" data-player="Rowan" aria-label="Review game against Rowan">Review <i data-icon="arrow"></i></button></td></tr>
-     <tr data-mode="rapid" data-player="Mira" data-rating="1621"><td><span class="opponent"><span class="avatar"><i data-icon="user"></i></span>Mira <span class="rating" aria-label="Elo 1621">1621</span></span></td><td>10 min · Rapid</td><td><span class="pill draw" title="Draw">0</span></td><td>78.2%</td><td>47</td><td>Dec 8, 2026</td><td><button class="btn" data-open="review" data-player="Mira" aria-label="Review game against Mira">Review <i data-icon="arrow"></i></button></td></tr>
-     <tr data-mode="bullet" data-player="Ellis" data-rating="1438"><td><span class="opponent"><span class="avatar"><i data-icon="user"></i></span>Ellis <span class="rating" aria-label="Elo 1438">1438</span></span></td><td>1 min · Bullet</td><td><span class="pill loss" title="Loss">-1</span></td><td>72.1%</td><td>23</td><td>Dec 7, 2026</td><td><button class="btn" data-open="review" data-player="Ellis" aria-label="Review game against Ellis">Review <i data-icon="arrow"></i></button></td></tr>
+     <tr><td class="social-empty" colspan="7">No games yet.</td></tr>
     </tbody>
    </table></div>
   </section>
@@ -658,7 +652,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       <a class="btn" href="#online-friend"><i data-icon="social"></i>Play a Friend</a>
      </div>
     </div>
-    <div class="online-panel-body" id="online-games" role="tabpanel" aria-labelledby="tab-games" hidden><div class="online-list" id="online-game-list" aria-label="Sample games"></div></div>
+    <div class="online-panel-body" id="online-games" role="tabpanel" aria-labelledby="tab-games" hidden><div class="online-list" id="online-game-list" aria-label="Games"></div></div>
     <div class="online-panel-body" id="online-friends" role="tabpanel" aria-labelledby="tab-friends" hidden><div class="online-list" id="online-friend-list" aria-label="Friends"></div></div>
     <footer class="online-panel-footer"><button type="button" class="icon-button" data-open="messages" aria-label="Messages" title="Messages"><i data-icon="message"></i></button><span>Online preview</span></footer>
     </div>
@@ -818,7 +812,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   </div>
   <div class="settings-body">
    <section id="social-friends" role="tabpanel" aria-labelledby="social-tab-friends">
-    <div class="online-list" id="social-friend-list" aria-label="Sample friends"></div>
+    <div class="online-list" id="social-friend-list" aria-label="Friends"></div>
    </section>
    <section id="social-requests" role="tabpanel" aria-labelledby="social-tab-requests" hidden>
     <p class="social-empty">No pending friend requests.</p>
@@ -1262,6 +1256,16 @@ function addOnlineGame(list, row) {
 }
 const onlineGameList = document.querySelector('#online-game-list')
 const onlineFriendList = document.querySelector('#online-friend-list')
+function showEmptyList(list, message) {
+ const empty = document.createElement('p')
+ empty.className = 'social-empty'
+ empty.textContent = message
+ list.append(empty)
+}
+if (!playerRows.length) {
+ showEmptyList(onlineGameList, 'No games yet.')
+ showEmptyList(onlineFriendList, 'No friends yet.')
+}
 for (const row of playerRows) {
  addOnlineGame(onlineGameList, row)
  const { player, rating } = row.dataset
@@ -1349,7 +1353,7 @@ function renderFriends() {
  const query = friendSearch.value.trim().toLowerCase()
  const matches = friends.filter(friend => friend.player.toLowerCase().includes(query))
  friendList.replaceChildren()
- if (!matches.length) friendList.textContent = 'No matching friends'
+ if (!matches.length) showEmptyList(friendList, friends.length ? 'No matching friends.' : 'No friends yet.')
  for (const friend of matches) {
   const button = createFriendButton(friend)
   button.addEventListener('click', () => chooseFriend(friend))
@@ -1398,6 +1402,7 @@ const socialDialog = document.querySelector('#social-dialog')
 const socialBody = socialDialog.querySelector('.settings-body')
 const socialFriends = document.querySelector('#social-friend-list')
 const resetSocialTab = wireTabs(socialDialog.querySelector('.social-tabs'), () => { socialBody.scrollTop = 0 })
+if (!friends.length) showEmptyList(socialFriends, 'No friends yet.')
 for (const friend of friends) {
  const button = createFriendButton(friend)
  button.dataset.open = 'player'
@@ -1417,7 +1422,7 @@ const reveal = document.querySelector('#reveal')
 const panels = {
  'training-preview': () => ['Train with Stockfish', 'Stockfish (' + trainingRating() + ' Elo) selected. Engine play is unavailable in this preview.'],
  'match-preview': () => ['Start Game', onlineTime.selectedOptions[0].textContent + ' selected. Live matchmaking is unavailable in this preview.'],
- stats: () => ['Stats', 'The sample history includes one win, one draw, and one loss.'],
+ stats: () => ['Stats', 'No game stats yet.'],
  profile: () => ['Guest Player', 'This is a placeholder profile for the dashboard.'],
  messages: () => ['Messages', 'There are no messages in this preview.'],
  puzzle: () => ['Daily puzzle', 'White to move. Find a back-rank mate in one.'],
