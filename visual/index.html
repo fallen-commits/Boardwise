@@ -75,7 +75,8 @@ h1,h2,h3,p{margin:0}
 .search-results{display:grid;gap:3px;padding:4px 0}
 .search-results:empty{display:none}
 .profile{display:flex;align-items:center;gap:8px;border:0;background:none;color:inherit;padding:3px 7px 3px 3px;white-space:nowrap}
-.avatar{width:36px;height:36px;display:grid;place-items:center;border-radius:calc(7px * var(--corner-scale));background:#efdbc0;color:#352a22;flex:none}
+.avatar{width:36px;height:36px;display:grid;place-items:center;background:#efdbc0;color:#352a22;flex:none}
+.avatar,.friend-avatar{border-radius:0}
 .avatar .icon{width:20px;height:20px}
 .profile strong{font-size:14px;color:var(--ink)}
 .utility{display:flex;justify-content:space-between;padding:4px 3px 0}
@@ -149,7 +150,7 @@ td{font-size:13px;padding:7px 10px}
 td:first-child,th:first-child{padding-left:15px}
 td:last-child,th:last-child{padding-right:15px;text-align:right}
 .opponent{display:flex;align-items:center;gap:9px;font-weight:800}
-.opponent .avatar{width:29px;height:29px;border-radius:calc(5px * var(--corner-scale));background:#484045;color:var(--ink)}
+.opponent .avatar{width:29px;height:29px;background:#484045;color:var(--ink)}
 .opponent .icon{width:17px;height:17px}
 .rating{color:var(--muted);font-weight:650;font-variant-numeric:tabular-nums}.search-results .rating{margin-left:auto}
 .pill{display:inline-block;border-radius:calc(4px * var(--corner-scale));padding:2px 6px;font-size:12px;font-weight:800;background:var(--result-win);color:var(--ink)}
@@ -291,7 +292,7 @@ dialog .btn{margin-top:14px}
 .friend-search{background:var(--paper);margin-bottom:9px}
 .friend-list-item{width:100%;display:flex;align-items:center;gap:8px;text-align:left;justify-content:flex-start}
 .friend-list-item .rating{margin-left:auto}
-.friend-avatar{width:29px;height:29px;border-radius:calc(5px * var(--corner-scale));background:#e1cdae;color:#32271f;display:grid;place-items:center;flex:none;font-weight:800;font-size:11px}
+.friend-avatar{width:29px;height:29px;background:#e1cdae;color:#32271f;display:grid;place-items:center;flex:none;font-weight:800;font-size:11px}
 .friend-profile{display:grid;justify-items:center;gap:6px;margin:1px 0 12px}
 .friend-profile .friend-avatar{width:58px;height:58px;font-size:22px}
 .friend-challenge{display:flex;flex:1;flex-direction:column}
