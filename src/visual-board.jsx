@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { createRoot } from 'react-dom/client'
 import { PlayablePosition } from './board/LocalChessboard.jsx'
 import { colorName } from './board/geometry.js'
-import { formatClock } from './core/clock.js'
+import { formatClock, isLowTime } from './core/clock.js'
 import { position } from './core/game.js'
 import { LiveGamePanel } from './features/LiveGamePanel.jsx'
 import { useGame } from './features/useGame.js'
@@ -40,6 +40,7 @@ function VisualGame({ appearance }) {
       clocks.forEach((clock, index) => {
         const color = order[index]
         clock.querySelector('.online-clock-time').textContent = formatClock(remaining[color]).replace(/^0(?=\d:)/, '')
+        clock.toggleAttribute('data-low-time', isLowTime(remaining[color]))
         clock.setAttribute('aria-label', colorName(color) + ' time')
       })
     }

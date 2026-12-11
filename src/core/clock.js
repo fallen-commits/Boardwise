@@ -24,7 +24,11 @@ export function switchClock(clock, from, to, now) {
   return startClock(paused, to, now)
 }
 
+export const isLowTime = ms => ms <= 10_000
+
 export function formatClock(ms) {
-  const seconds = Math.ceil(ms / 1000)
-  return [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+  const precise = isLowTime(ms)
+  const seconds = precise ? Math.floor(ms / 1000) : Math.ceil(ms / 1000)
+  const time = [Math.floor(seconds / 60), seconds % 60].map(n => String(n).padStart(2, '0')).join(':')
+  return precise ? time + '.' + String(Math.floor(ms % 1000)).padStart(3, '0') : time
 }

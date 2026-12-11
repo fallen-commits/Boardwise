@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { drawClaim, newGame, opposite, outcome, position, restoreGame, submitMove } from '../core/game.js'
-import { createClock, pauseClock, remainingAt, startClock, switchClock } from '../core/clock.js'
+import { createClock, isLowTime, pauseClock, remainingAt, startClock, switchClock } from '../core/clock.js'
 
 const key = 'boardwise.session.v1'
 const now = () => Date.now()
@@ -38,6 +38,7 @@ export function useGame({ initialFen, playerColors, persist, onMove, externalClo
   const activeClock = externalClock ?? clock
   const remaining = remainingAt(activeClock, time)
   const running = activeClock.startedAt !== null
+  const precise = running && isLowTime(remaining[activeClock.active])
   const expired = !externalClock && clock.startedAt !== null && remainingAt(clock, now())[clock.active] <= 0
 
   function end(result) {
@@ -47,9 +48,18 @@ export function useGame({ initialFen, playerColors, persist, onMove, externalClo
 
   useEffect(() => {
     if (!running) return
+    if (precise) {
+      let frame
+      function update() {
+        setTime(now())
+        frame = requestAnimationFrame(update)
+      }
+      frame = requestAnimationFrame(update)
+      return () => cancelAnimationFrame(frame)
+    }
     const timer = setInterval(() => setTime(now()), 100)
     return () => clearInterval(timer)
-  }, [running])
+  }, [running, precise])
 
   useEffect(() => {
     if (!persist) return

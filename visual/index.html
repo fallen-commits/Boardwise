@@ -179,6 +179,7 @@ dialog .btn{margin-top:14px}
 .online-clock{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-left:auto;min-width:90px;background:var(--sidebar);border-radius:calc(5px * var(--corner-scale));padding:5px 10px;color:var(--clock-ink);font-size:21px;font-weight:400;font-variant-numeric:tabular-nums}
 .online-clock .icon{width:16px;height:16px}
 .online-player.guest .online-clock{background:var(--clock-face);color:#2a2624}
+.online-player .online-clock[data-low-time]{background:#a52821;color:#fff}
 .online-board.mini-board{width:100%}
 .online-board .tile{position:relative}
 .online-board .tile img{width:89%;height:89%}
@@ -572,13 +573,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <div class="online-board-wrap">
     <div class="online-player">
      <span class="avatar"><i data-icon="user"></i></span><strong id="opponent-label">Opponent</strong>
-     <output class="online-clock" aria-label="Opponent time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
+     <output class="online-clock" aria-live="off" aria-label="Opponent time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
     </div>
     <div class="mini-board online-board" data-position="rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR" role="img" aria-label="Chess starting position, White at the bottom"></div>
     <div class="visual-game" id="visual-game" hidden></div>
     <div class="online-player guest">
      <span class="avatar"><i data-icon="user"></i></span><strong id="guest-label">Guest Player</strong>
-     <output class="online-clock" aria-label="Your time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
+     <output class="online-clock" aria-live="off" aria-label="Your time"><i data-icon="clock"></i><span class="online-clock-time">5:00</span></output>
     </div>
    </div>
    <section class="online-panel" aria-label="Online play controls">
@@ -873,6 +874,7 @@ function updateTime() {
  const localActive = location.hash === '#online' && document.querySelector('#visual-game').dataset.active === 'true'
  if (!localActive) clocks.forEach((clock, index) => {
   clock.querySelector('.online-clock-time').textContent = boardTime + ':00'
+  clock.removeAttribute('data-low-time')
   clock.setAttribute('aria-label', index === 0 ? 'Opponent time' : 'Your time')
  })
  for (const button of timeButtons) button.setAttribute('aria-pressed', String(button.dataset.minutes === onlineTime.value))

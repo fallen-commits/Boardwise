@@ -1,11 +1,13 @@
 import { Clock3 } from 'lucide-react'
 import { Piece } from '../board/Piece.jsx'
 import { colorName } from '../board/geometry.js'
-import { formatClock } from '../core/clock.js'
+import { formatClock, isLowTime } from '../core/clock.js'
 
 export function ChessClock({ remaining, active, running }) {
-  return <div className={`clock ${active ? 'clock-active' : ''}`} aria-label={`${formatClock(remaining)}, ${running ? 'running' : 'paused'}`}>
-    <Clock3 size={16} aria-hidden="true" /><span>{formatClock(remaining)}</span>
+  const time = formatClock(remaining)
+  return <div className={`clock ${active ? 'clock-active' : ''}`} data-low-time={isLowTime(remaining) || undefined}
+    aria-label={`${time}, ${running ? 'running' : 'paused'}`}>
+    <Clock3 size={16} aria-hidden="true" /><span>{time}</span>
   </div>
 }
 
