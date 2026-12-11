@@ -218,6 +218,7 @@ dialog .btn{margin-top:14px}
 .online-panel :is(.online-tab,.online-panel-footer,.friend-code,.friend-feedback){font-size:13px}
 .online-panel .online-tab{min-height:60px}
 .online-list{display:grid;gap:6px}
+.online-friend{justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .online-entry{display:flex;gap:8px;align-items:center;justify-content:space-between;padding:8px;background:var(--paper);border-radius:calc(5px * var(--corner-scale))}
 .online-entry span{min-width:0}.online-entry small{display:block;color:var(--muted);margin-top:3px}.online-entry .btn{width:auto;min-height:30px}
 .challenge-field{display:grid;gap:5px;margin:9px 0;color:var(--muted);font-size:13px}
@@ -585,7 +586,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      <button type="button" class="online-tab" id="tab-local-game" role="tab" aria-selected="false" aria-controls="online-local-game" tabindex="-1" hidden><i data-icon="play"></i>Moves</button>
      <button type="button" class="online-tab" id="tab-new" role="tab" aria-selected="true" aria-controls="online-new"><i data-icon="plus"></i>New Game</button>
      <button type="button" class="online-tab" id="tab-games" role="tab" aria-selected="false" aria-controls="online-games" tabindex="-1"><i data-icon="boards"></i>Games</button>
-     <button type="button" class="online-tab" id="tab-players" role="tab" aria-selected="false" aria-controls="online-players" tabindex="-1"><i data-icon="social"></i>Players</button>
+     <button type="button" class="online-tab" id="tab-friends" role="tab" aria-selected="false" aria-controls="online-friends" tabindex="-1"><i data-icon="social"></i>Friends</button>
     </div>
     <div class="local-game-panel" id="online-local-game" role="tabpanel" aria-labelledby="tab-local-game" hidden></div>
     <div class="online-panel-body" id="online-new" role="tabpanel" aria-labelledby="tab-new">
@@ -598,7 +599,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
      </div>
     </div>
     <div class="online-panel-body" id="online-games" role="tabpanel" aria-labelledby="tab-games" hidden><div class="online-list" id="online-game-list" aria-label="Sample games"></div></div>
-    <div class="online-panel-body" id="online-players" role="tabpanel" aria-labelledby="tab-players" hidden><div class="online-list" id="online-player-list" aria-label="Sample players"></div></div>
+    <div class="online-panel-body" id="online-friends" role="tabpanel" aria-labelledby="tab-friends" hidden><div class="online-list" id="online-friend-list" aria-label="Friends"></div></div>
     <footer class="online-panel-footer"><button type="button" class="icon-button" data-open="messages" aria-label="Messages" title="Messages"><i data-icon="message"></i></button><span>Online preview</span></footer>
     </div>
     <section class="friend-view" id="friend-view" aria-label="Play a Friend" hidden>
@@ -1118,29 +1119,38 @@ challengeForm.addEventListener('submit', event => {
 })
 
 const playerRows = [...document.querySelectorAll('#history tbody tr[data-player]')]
-function addOnlineEntry(list, row, players) {
- const { player, rating } = row.dataset
+function addOnlineGame(list, row) {
+ const { player } = row.dataset
  const entry = document.createElement('div')
  entry.className = 'online-entry'
  const info = document.createElement('span')
  const name = document.createElement('strong')
  name.textContent = player
  const detail = document.createElement('small')
- detail.textContent = players ? 'Elo ' + rating : row.cells[1].textContent + ' · ' + row.cells[2].textContent
+ detail.textContent = row.cells[1].textContent + ' · ' + row.cells[2].textContent
  info.append(name, detail)
  const button = document.createElement('button')
  button.type = 'button'
  button.className = 'btn'
- button.dataset.open = players ? 'player' : 'review'
+ button.dataset.open = 'review'
  button.dataset.player = player
- button.dataset.rating = rating
- button.textContent = players ? 'Profile' : 'Review'
+ button.textContent = 'Review'
  entry.append(info, button)
  list.append(entry)
 }
+const onlineGameList = document.querySelector('#online-game-list')
+const onlineFriendList = document.querySelector('#online-friend-list')
 for (const row of playerRows) {
- addOnlineEntry(document.querySelector('#online-game-list'), row, false)
- addOnlineEntry(document.querySelector('#online-player-list'), row, true)
+ addOnlineGame(onlineGameList, row)
+ const { player, rating } = row.dataset
+ const button = document.createElement('button')
+ button.type = 'button'
+ button.className = 'btn online-friend'
+ button.dataset.open = 'player'
+ button.dataset.player = player
+ button.dataset.rating = rating
+ button.textContent = player + ' (' + rating + ')'
+ onlineFriendList.append(button)
 }
 const friendSearch = document.querySelector('#friend-search')
 const friendList = document.querySelector('#friend-list')
