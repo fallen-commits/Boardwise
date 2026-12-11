@@ -418,11 +418,21 @@ dialog[data-tilt-card]::backdrop{backdrop-filter:blur(6px)}
 .profile-details > div + div{border-top:1px solid var(--rim)}
 .profile-details dt{color:var(--muted);font-size:13px}
 .profile-details dd{display:flex;align-items:center;justify-content:flex-end;gap:8px;margin:0;min-width:0;overflow-wrap:anywhere}
+#auth-join-date{font-size:12px}
 #profile-change-username{min-height:29px;flex:none;margin:0}
-.profile-ratings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0;padding:0;list-style:none}
-.profile-ratings li{display:grid;gap:4px;padding:10px 4px;text-align:center;background:var(--paper);border-radius:var(--radius)}
+.profile-ratings{display:grid;gap:6px;margin:0;padding:0;list-style:none}
+.profile-ratings li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px;padding:8px 12px;background:var(--paper);border-radius:var(--radius)}
 .profile-ratings strong{font-size:13px}
 .profile-ratings small{color:var(--muted);font-variant-numeric:tabular-nums}
+.profile-crop-dialog{width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto}
+.profile-crop-controls{display:grid;gap:12px}
+.profile-crop-canvas{width:min(100%,256px,46dvh);height:auto;justify-self:center;touch-action:none;cursor:grab;background:var(--paper)}
+.profile-crop-canvas:active{cursor:grabbing}
+.profile-crop-hint{color:var(--muted);font-size:12px;text-align:center}
+.profile-crop-zoom{display:flex;align-items:center;gap:10px;font-size:13px}
+.profile-crop-zoom input{flex:1;min-width:0;accent-color:var(--lime)}
+.profile-crop-controls .btn{margin:0}
+.profile-crop-error{color:var(--error-ink);font-size:12px}
 .auth-account #auth-logout{width:100%;margin:0}
 .auth-feedback{margin:0;padding:8px 16px 12px;color:var(--muted);font-size:12px}
 .auth-feedback:empty{padding:0}
@@ -735,6 +745,19 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     </section>
    </div>
    <p class="auth-feedback" id="auth-feedback" role="status" aria-live="polite"></p>
+  </div>
+ </dialog>
+ <dialog id="profile-crop-dialog" class="profile-crop-dialog" aria-labelledby="profile-crop-title">
+  <header class="settings-header">
+   <h2 id="profile-crop-title">Crop profile picture</h2>
+   <button class="icon-button" id="profile-crop-close" type="button" aria-label="Cancel crop"><i data-icon="close"></i></button>
+  </header>
+  <div class="profile-crop-controls">
+   <canvas id="profile-crop-canvas" class="profile-crop-canvas" width="256" height="256" tabindex="0" aria-label="Square crop preview" aria-describedby="profile-crop-hint"></canvas>
+   <p class="profile-crop-hint" id="profile-crop-hint">Drag the picture or use the arrow keys to reposition it.</p>
+   <label class="profile-crop-zoom">Zoom<input id="profile-crop-zoom" type="range" min="1" max="4" step="0.05" value="1"></label>
+   <p id="profile-crop-error" class="profile-crop-error" role="alert" hidden></p>
+   <button class="btn start" id="profile-crop-save" type="button">Set new profile picture</button>
   </div>
  </dialog>
  <dialog id="panel" class="popup-card" aria-labelledby="panel-title">
@@ -1416,19 +1439,74 @@ function displayProfilePicture(source) {
  profilePictureRemove.hidden = !source
 }
 
-async function resizeProfilePicture(file) {
- const image = await createImageBitmap(file)
- try {
-  const canvas = document.createElement('canvas')
-  const scale = Math.min(1, 256 / Math.max(image.width, image.height))
-  canvas.width = Math.max(1, Math.round(image.width * scale))
-  canvas.height = Math.max(1, Math.round(image.height * scale))
-  canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height)
-  return canvas.toDataURL('image/webp', 0.85)
- } finally {
-  image.close()
- }
+const cropDialog = document.querySelector('#profile-crop-dialog')
+const cropCanvas = document.querySelector('#profile-crop-canvas')
+const cropZoom = document.querySelector('#profile-crop-zoom')
+const cropError = document.querySelector('#profile-crop-error')
+let crop
+
+function drawProfileCrop() {
+ const { image } = crop
+ const size = Math.min(image.width, image.height) / Number(cropZoom.value)
+ const x = Math.min(Math.max(0, crop.x - size / 2), image.width - size)
+ const y = Math.min(Math.max(0, crop.y - size / 2), image.height - size)
+ crop.x = x + size / 2
+ crop.y = y + size / 2
+ crop.size = size
+ const context = cropCanvas.getContext('2d')
+ context.clearRect(0, 0, cropCanvas.width, cropCanvas.height)
+ context.drawImage(image, x, y, size, size, 0, 0, cropCanvas.width, cropCanvas.height)
 }
+
+cropZoom.addEventListener('input', drawProfileCrop)
+cropCanvas.addEventListener('pointerdown', event => {
+ if (event.button !== 0 || crop.pointer) return
+ cropCanvas.setPointerCapture(event.pointerId)
+ crop.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }
+})
+cropCanvas.addEventListener('pointermove', event => {
+ const pointer = crop?.pointer
+ if (pointer?.id !== event.pointerId) return
+ const scale = crop.size / cropCanvas.getBoundingClientRect().width
+ crop.x -= (event.clientX - pointer.x) * scale
+ crop.y -= (event.clientY - pointer.y) * scale
+ pointer.x = event.clientX
+ pointer.y = event.clientY
+ drawProfileCrop()
+})
+cropCanvas.addEventListener('lostpointercapture', event => {
+ if (crop?.pointer?.id === event.pointerId) crop.pointer = null
+})
+cropCanvas.addEventListener('keydown', event => {
+ const direction = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, 1], ArrowDown: [0, -1] }[event.key]
+ if (!direction) return
+ event.preventDefault()
+ crop.x += direction[0] * crop.size / 20
+ crop.y += direction[1] * crop.size / 20
+ drawProfileCrop()
+})
+document.querySelector('#profile-crop-close').addEventListener('click', () => cropDialog.close())
+cropDialog.addEventListener('close', () => {
+ crop?.image.close()
+ crop = null
+ cropCanvas.getContext('2d').clearRect(0, 0, cropCanvas.width, cropCanvas.height)
+})
+document.querySelector('#profile-crop-save').addEventListener('click', () => {
+ if (!crop || signedInUser?.id !== crop.userId) {
+  cropDialog.close()
+  return
+ }
+ try {
+  const source = cropCanvas.toDataURL('image/webp', 0.85)
+  localStorage.setItem(pictureKey(signedInUser), source)
+  displayProfilePicture(source)
+  cropDialog.close()
+  setAuthFeedback('Profile picture saved on this browser.')
+ } catch {
+  cropError.textContent = 'Could not save the picture. Check browser storage and try again.'
+  cropError.hidden = false
+ }
+})
 
 function setSignedInUser(user) {
  signedInUser = user || null
@@ -1480,13 +1558,18 @@ profilePictureInput.addEventListener('change', async () => {
  profilePictureButton.disabled = true
  profilePictureRemove.disabled = true
  try {
-  const source = await resizeProfilePicture(file)
-  if (signedInUser?.id !== user.id) return
-  localStorage.setItem(pictureKey(user), source)
-  displayProfilePicture(source)
-  setAuthFeedback('Profile picture saved on this browser.')
+  const image = await createImageBitmap(file)
+  if (signedInUser?.id !== user.id || !authDialog.open) {
+   image.close()
+   return
+  }
+  crop = { image, userId: user.id, x: image.width / 2, y: image.height / 2 }
+  cropZoom.value = '1'
+  cropError.hidden = true
+  drawProfileCrop()
+  cropDialog.showModal()
  } catch {
-  if (signedInUser?.id === user.id) setAuthFeedback('Could not save that picture. Try a different image or check browser storage.', true)
+  if (signedInUser?.id === user.id) setAuthFeedback('Could not open that picture. Try a different image.', true)
  } finally {
   profilePictureButton.disabled = false
   profilePictureRemove.disabled = false
