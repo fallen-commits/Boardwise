@@ -743,10 +743,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       </dl>
      </div>
      <button class="btn" id="profile-chess-import" type="button">Import from Chess.com</button>
-     <ul class="profile-ratings" aria-label="Rating previews">
-      <li><strong>Bullet</strong><span>800 Elo</span><small>0-0</small></li>
-      <li><strong>Blitz</strong><span>800 Elo</span><small>0-0</small></li>
-      <li><strong>Rapid</strong><span>800 Elo</span><small>0-0</small></li>
+     <ul class="profile-ratings" id="profile-ratings" aria-label="Rating previews">
+      <li><strong>Bullet</strong><span data-profile-rating="bullet">800 Elo</span><small>0-0</small></li>
+      <li><strong>Blitz</strong><span data-profile-rating="blitz">800 Elo</span><small>0-0</small></li>
+      <li><strong>Rapid</strong><span data-profile-rating="rapid">800 Elo</span><small>0-0</small></li>
      </ul>
      <button class="btn" id="auth-logout" type="button">Log out</button>
     </section>
@@ -762,7 +762,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   <form id="chess-import-form" class="profile-crop-controls">
    <label class="challenge-field">Chess.com username<input class="online-select" name="username" required maxlength="30" autocomplete="off"></label>
    <p id="chess-import-error" class="profile-crop-error" role="alert" hidden></p>
-   <button class="btn start" type="submit">Import picture</button>
+   <button class="btn start" type="submit">Import profile</button>
   </form>
  </dialog>
  <dialog id="profile-crop-dialog" class="profile-crop-dialog" aria-labelledby="profile-crop-title">
@@ -1446,6 +1446,16 @@ const profileJoinDate = document.querySelector('#auth-join-date')
 let signedInUser = null
 
 const pictureKey = user => 'boardwise.profile-picture.' + user.id
+const ratingsKey = user => 'boardwise.chess-com-ratings.' + user.id
+const profileRatings = document.querySelector('#profile-ratings')
+
+function displayProfileRatings(ratings) {
+ profileRatings.setAttribute('aria-label', ratings ? 'Imported Chess.com ratings' : 'Rating previews')
+ for (const value of profileRatings.querySelectorAll('[data-profile-rating]')) {
+  const rating = ratings?.[value.dataset.profileRating]
+  value.textContent = Number.isInteger(rating) ? rating + ' Elo' : ratings ? 'Unrated' : '800 Elo'
+ }
+}
 
 function displayProfilePicture(source) {
  for (const photo of profilePhotos) {
@@ -1540,6 +1550,9 @@ function setSignedInUser(user) {
  let photo = null
  try { if (signedInUser) photo = localStorage.getItem(pictureKey(signedInUser)) } catch { /* Storage is optional. */ }
  displayProfilePicture(photo)
+ let ratings = null
+ try { if (signedInUser) ratings = JSON.parse(localStorage.getItem(ratingsKey(signedInUser))) } catch { /* Storage is optional. */ }
+ displayProfileRatings(ratings)
 }
 
 function setAuthFeedback(message, isError = false) {
@@ -1599,12 +1612,24 @@ chessImportForm.addEventListener('submit', async event => {
  button.disabled = true
  chessImportError.hidden = true
  try {
-  const response = await fetch('/boardwise/api/chess-com/avatar?username=' + encodeURIComponent(username), { signal })
-  if (!response.ok) {
-   const error = await response.json().catch(() => ({}))
-   throw new Error(error.message || 'Could not import the Chess.com picture.')
+  const query = '?username=' + encodeURIComponent(username)
+  const response = await fetch('/boardwise/api/chess-com/ratings' + query, { signal })
+  const data = await response.json().catch(() => ({}))
+  if (!response.ok || !data.ratings) throw new Error(data.message || 'Could not import the Chess.com ratings.')
+  if (signedInUser?.id !== user.id || signal.aborted || !chessImportDialog.open) return
+  localStorage.setItem(ratingsKey(user), JSON.stringify(data.ratings))
+  displayProfileRatings(data.ratings)
+  setAuthFeedback('Chess.com ratings imported.')
+  try {
+   const avatar = await fetch('/boardwise/api/chess-com/avatar' + query, { signal })
+   if (!avatar.ok) throw new Error('Picture unavailable')
+   await prepareProfileCrop(await avatar.blob(), user, chessImportDialog, signal)
+  } catch {
+   if (chessImportDialog.open && !signal.aborted) {
+    chessImportDialog.close()
+    setAuthFeedback('Chess.com ratings imported. No profile picture was available to import.')
+   }
   }
-  await prepareProfileCrop(await response.blob(), user, chessImportDialog, signal)
  } catch (error) {
   if (chessImportDialog.open && !signal.aborted) {
    chessImportError.textContent = error.message

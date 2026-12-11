@@ -227,14 +227,41 @@ function handleFailure(error, response) {
   return sendJson(response, 500, { error: 'server_error', message: 'Something went wrong. Please try again.' })
 }
 
-async function chessComAvatar(request, response, username) {
+function validateChessComLookup(request, username, kind) {
   if (!/^[a-z0-9_-]{1,30}$/i.test(username)) {
     throw httpError(400, 'invalid_username', 'Enter a Chess.com username.')
   }
-  if (checkRateLimit(request, 'chess-com-avatar', 20, 60_000)) {
+  if (checkRateLimit(request, 'chess-com-' + kind, 20, 60_000)) {
     throw httpError(429, 'rate_limited', 'Too many imports. Try again in a minute.')
   }
 
+}
+
+async function chessComRatings(request, response, username) {
+  validateChessComLookup(request, username, 'ratings')
+  let stats
+  try {
+    stats = await fetch('https://api.chess.com/pub/player/' + username.toLowerCase() + '/stats', {
+      redirect: 'error', signal: AbortSignal.timeout(10_000),
+    })
+  } catch {
+    throw httpError(502, 'chess_com_unavailable', 'Could not load ratings from Chess.com. Try again.')
+  }
+  if (stats.status === 404) {
+    throw httpError(404, 'chess_com_player_missing', 'That Chess.com username was not found.')
+  }
+  const data = stats.ok ? await stats.json().catch(() => null) : null
+  if (!data) throw httpError(502, 'chess_com_unavailable', 'Could not load ratings from Chess.com. Try again.')
+  const ratings = {}
+  for (const mode of ['bullet', 'blitz', 'rapid']) {
+    const rating = data['chess_' + mode]?.last?.rating
+    if (Number.isInteger(rating) && rating > 0) ratings[mode] = rating
+  }
+  sendJson(response, 200, { ratings })
+}
+
+async function chessComAvatar(request, response, username) {
+  validateChessComLookup(request, username, 'avatar')
   const options = { redirect: 'error', signal: AbortSignal.timeout(10_000) }
   let image
   try {
@@ -288,6 +315,7 @@ async function handle(request, response) {
 
   try {
     if (route === '/api/health' && method === 'GET') return sendJson(response, 200, { ok: true })
+    if (route === '/api/chess-com/ratings' && method === 'GET') return await chessComRatings(request, response, searchParams.get('username') ?? '')
     if (route === '/api/chess-com/avatar' && method === 'GET') return await chessComAvatar(request, response, searchParams.get('username') ?? '')
     if (route === '/api/me' && method === 'GET') return await currentUser(request, response)
     if (route === '/api/auth/register' && method === 'POST') return await register(request, response)
