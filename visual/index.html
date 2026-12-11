@@ -321,8 +321,9 @@ dialog .btn{margin-top:14px}
 .local-game-moves{flex:1;min-height:116px;max-height:clamp(160px,calc(100vh - 290px),535px);overflow:auto;overscroll-behavior:contain}
 .local-position-row,.local-game-moves .button{border:0;color:var(--ink);background:transparent;border-radius:calc(5px * var(--corner-scale));cursor:pointer;text-align:left;font-size:14px}
 .local-position-row{width:100%;padding:9px 11px}
-.local-game-moves :is(.local-position-row,.button):hover{background:var(--hover)}
-.local-game-moves [aria-current=step]{background:#3c3530;color:var(--lime)}
+.local-game-moves :is(.local-position-row,.button):hover:not([aria-current=step]){background:var(--hover)}
+.local-game-moves [aria-current=step]{background:var(--field);color:var(--ink);font-weight:700}
+.local-game-moves button:focus-visible{outline-color:var(--muted);outline-offset:-2px}
 .local-game-moves .move-table-head,.local-game-moves .move-row{display:grid;grid-template-columns:32px repeat(2,minmax(0,1fr));align-items:center;gap:4px;padding:4px 9px}
 .local-game-moves .move-table-head{background:var(--paper);color:var(--muted);font-size:12px}
 .local-game-moves .move-row:nth-child(even){background:var(--paper)}
