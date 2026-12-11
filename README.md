@@ -20,7 +20,7 @@ npm install
 npm run migrate
 ```
 
-The migration creates the `users`, `user_sessions`, and `schema_migrations` tables. Applied migrations are skipped on later runs.
+The migration creates the `users`, `user_sessions`, and `schema_migrations` tables. Applied migrations are skipped on later runs. Run `npm run migrate` after updating an existing installation to add the friendship table.
 
 ## Development
 
@@ -49,3 +49,5 @@ Email verification, password reset, and public profile/rating features are not i
 npm test
 npm run build
 ```
+
+Set `BOARDWISE_TEST_DATABASE_URL` to a PostgreSQL test database before running `npm test` to include the friendship integration tests. They create and clean up an isolated schema.

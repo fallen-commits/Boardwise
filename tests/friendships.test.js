@@ -1,0 +1,144 @@
+import assert from 'node:assert/strict'
+import { execFileSync } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
+import { once } from 'node:events'
+import { createServer } from 'node:http'
+import test from 'node:test'
+import pg from 'pg'
+
+const databaseUrl = process.env.BOARDWISE_TEST_DATABASE_URL
+const empty = { friends: [], incoming: [], outgoing: [] }
+
+test('PostgreSQL friendship API enforces and persists the request lifecycle', {
+  skip: databaseUrl ? false : 'Set BOARDWISE_TEST_DATABASE_URL to run PostgreSQL integration tests.',
+}, async () => {
+  const admin = new pg.Client({ connectionString: databaseUrl })
+  const schema = 'friendship_test_' + randomUUID().replaceAll('-', '')
+  await admin.connect()
+  let server
+  let closeDatabase
+  try {
+    await admin.query(`CREATE SCHEMA ${schema}`)
+    const url = new URL(databaseUrl)
+    url.searchParams.set('options', '-c search_path=' + schema)
+    process.env.DATABASE_URL = url.toString()
+    execFileSync(process.execPath, ['server/migrate.js'], { stdio: 'pipe' })
+    const { authApi } = await import('../server/api.js')
+    const database = await import('../server/db.js')
+    closeDatabase = database.closeDatabase
+    server = createServer(authApi)
+    server.listen(0, '127.0.0.1')
+    await once(server, 'listening')
+    const origin = 'http://127.0.0.1:' + server.address().port
+
+    async function request(path, { cookie, body, csrf = true } = {}) {
+      const headers = {}
+      if (cookie) headers.Cookie = cookie
+      if (body !== undefined) {
+        headers['Content-Type'] = 'application/json'
+        if (csrf) headers['X-Boardwise-Request'] = '1'
+      }
+      const response = await fetch(origin + '/api' + path, {
+        headers, method: body === undefined ? 'GET' : 'POST',
+        body: body === undefined ? undefined : JSON.stringify(body),
+      })
+      return {
+        status: response.status,
+        data: await response.json(),
+        cookie: response.headers.get('set-cookie')?.split(';')[0],
+      }
+    }
+
+    const password = 'FriendshipTestPassword2026'
+    async function register(username) {
+      const result = await request('/auth/register', { body: { username, email: username + '@example.test', password } })
+      assert.equal(result.status, 201, JSON.stringify(result.data))
+      return result
+    }
+    async function login(username) {
+      const result = await request('/auth/login', { body: { identifier: username, password } })
+      assert.equal(result.status, 200)
+      return result.cookie
+    }
+    async function logout(cookie) {
+      assert.equal((await request('/auth/logout', { cookie, body: {} })).status, 200)
+      assert.equal((await request('/social', { cookie })).status, 401)
+    }
+    const act = (cookie, action, username, extra = {}) => request('/social', {
+      cookie, body: { action, username, ...extra },
+    })
+    async function expectLists(cookie, expected) {
+      const result = await request('/social', { cookie })
+      assert.equal(result.status, 200)
+      assert.deepEqual(result.data, { ...empty, ...expected })
+    }
+
+    const alice = await register('Alice_Test')
+    const bob = await register('Bob_Test')
+    const third = await register('Other_Test')
+    let aliceCookie = alice.cookie
+    let bobCookie = bob.cookie
+    assert.equal((await request('/social')).status, 401)
+    assert.equal((await request('/social/search?q=bo')).status, 401)
+    assert.equal((await act(undefined, 'send', 'Bob_Test')).status, 401)
+    assert.equal((await request('/social', { cookie: aliceCookie, csrf: false, body: { action: 'send', username: 'Bob_Test' } })).status, 403)
+    assert.equal((await act(aliceCookie, 'send', 'ALICE_TEST')).status, 400)
+    assert.equal((await act(aliceCookie, 'send', 'Missing_Test')).status, 404)
+    assert.equal((await act(aliceCookie, 'approve', 'Bob_Test')).status, 400)
+
+    const matches = await request('/social/search?q=BOB_', { cookie: aliceCookie })
+    assert.deepEqual(matches.data, { users: [{ username: 'Bob_Test', relationship: 'available' }] })
+    assert.deepEqual((await request('/social/search?q=alice', { cookie: aliceCookie })).data, { users: [] })
+    const simultaneous = await Promise.all([
+      act(aliceCookie, 'send', 'Bob_Test', { userId: third.data.user.id }),
+      act(bobCookie, 'send', 'Alice_Test'),
+    ])
+    assert.deepEqual(simultaneous.map(result => result.status).sort(), [200, 409])
+    const aliceSent = simultaneous[0].status === 200
+    const [senderCookie, receiverCookie, senderName, receiverName] = aliceSent
+      ? [aliceCookie, bobCookie, 'Alice_Test', 'Bob_Test']
+      : [bobCookie, aliceCookie, 'Bob_Test', 'Alice_Test']
+    await expectLists(senderCookie, { outgoing: [{ username: receiverName }] })
+    await expectLists(receiverCookie, { incoming: [{ username: senderName }] })
+    assert.equal((await act(senderCookie, 'accept', receiverName)).status, 409)
+    assert.equal((await act(receiverCookie, 'cancel', senderName)).status, 409)
+    assert.equal((await act(third.cookie, 'accept', senderName)).status, 409)
+    assert.equal((await act(senderCookie, 'cancel', receiverName)).status, 200)
+    await expectLists(receiverCookie, {})
+    assert.equal((await act(aliceCookie, 'send', 'Bob_Test')).status, 200)
+    assert.equal((await act(bobCookie, 'decline', 'Alice_Test')).status, 200)
+    await expectLists(aliceCookie, {})
+
+    assert.equal((await act(aliceCookie, 'send', 'Bob_Test')).status, 200)
+    await logout(aliceCookie)
+    await logout(bobCookie)
+    aliceCookie = await login('Alice_Test')
+    bobCookie = await login('Bob_Test')
+    await expectLists(aliceCookie, { outgoing: [{ username: 'Bob_Test' }] })
+    await expectLists(bobCookie, { incoming: [{ username: 'Alice_Test' }] })
+    assert.equal((await act(bobCookie, 'accept', 'Alice_Test')).status, 200)
+    assert.equal((await act(aliceCookie, 'send', 'Bob_Test')).status, 409)
+    assert.equal((await act(bobCookie, 'accept', 'Alice_Test')).status, 409)
+    await logout(aliceCookie)
+    await logout(bobCookie)
+    aliceCookie = await login('Alice_Test')
+    bobCookie = await login('Bob_Test')
+    await expectLists(aliceCookie, { friends: [{ username: 'Bob_Test' }] })
+    await expectLists(bobCookie, { friends: [{ username: 'Alice_Test' }] })
+
+    const [low, high] = [alice.data.user.id, bob.data.user.id].sort()
+    const insert = 'INSERT INTO friendships (user_low, user_high, requested_by) VALUES ($1,$2,$3)'
+    await assert.rejects(database.queryDatabase(insert, [low, high, low]), { code: '23505' })
+    await assert.rejects(database.queryDatabase(insert, [high, low, high]), { code: '23514' })
+    await assert.rejects(database.queryDatabase(insert, [low, low, low]), { code: '23514' })
+    assert.equal((await act(third.cookie, 'remove', 'Alice_Test')).status, 409)
+    assert.equal((await act(bobCookie, 'remove', 'Alice_Test')).status, 200)
+    await expectLists(aliceCookie, {})
+    await expectLists(bobCookie, {})
+  } finally {
+    if (server?.listening) await new Promise(resolve => server.close(resolve))
+    if (closeDatabase) await closeDatabase()
+    await admin.query(`DROP SCHEMA IF EXISTS ${schema} CASCADE`)
+    await admin.end()
+  }
+})

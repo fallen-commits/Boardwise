@@ -242,6 +242,15 @@ dialog .btn{margin-top:14px}
 .social-shell{grid-template-rows:auto auto minmax(0,1fr)}
 .settings-tabs.social-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 .social-empty{color:var(--muted);padding:12px 4px;font-size:13px}
+.social-search,.social-actions{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.social-search{margin-bottom:10px}
+.social-search input{min-width:0;flex:1}
+.social-shell .btn{margin:0}
+.social-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.social-row .friend-list-item{min-width:0;white-space:normal;overflow-wrap:anywhere}
+.social-requests-title{font-size:14px;margin:10px 0 6px}
+#social-status:not(:empty){padding:4px;color:var(--muted);font-size:13px}
+#social-status[data-error=true]{color:var(--error-ink)}
 .popup-card .settings-header{padding:8px 12px 6px;margin:0}
 .settings-header h2{font-size:19px}
 .settings-tabs{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 9px;border-radius:calc(6px * var(--corner-scale))}
@@ -815,11 +824,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
    <button type="button" class="online-tab" id="social-tab-requests" role="tab" aria-selected="false" aria-controls="social-requests" tabindex="-1"><i data-icon="message"></i>Requests</button>
   </div>
   <div class="settings-body">
+   <p id="social-status" role="status"></p>
    <section id="social-friends" role="tabpanel" aria-labelledby="social-tab-friends">
+    <div class="social-search">
+     <input id="social-search" class="online-select" type="search" maxlength="20" aria-label="Search by username" placeholder="Search by username" autocomplete="off">
+     <button id="social-search-button" class="btn" type="button">Search</button>
+    </div>
+    <div class="online-list" id="social-search-results" aria-label="User search results" aria-live="polite" hidden></div>
     <div class="online-list" id="social-friend-list" aria-label="Friends"></div>
    </section>
    <section id="social-requests" role="tabpanel" aria-labelledby="social-tab-requests" hidden>
-    <p class="social-empty">No pending friend requests.</p>
+    <h3 class="social-requests-title">Incoming</h3>
+    <div class="online-list" id="social-incoming-list" aria-label="Incoming requests"></div>
+    <h3 class="social-requests-title">Sent</h3>
+    <div class="online-list" id="social-outgoing-list" aria-label="Sent requests"></div>
    </section>
   </div>
  </form>
@@ -1348,8 +1366,11 @@ function createFriendButton(friend) {
  avatar.setAttribute('aria-hidden', 'true')
  const rating = document.createElement('span')
  rating.className = 'rating'
- rating.textContent = '(' + friend.rating + ')'
- button.append(avatar, friend.player, rating)
+ button.append(avatar, friend.player)
+ if (friend.rating) {
+  rating.textContent = '(' + friend.rating + ')'
+  button.append(rating)
+ }
  return button
 }
 
@@ -1405,19 +1426,144 @@ renderFriends()
 const socialDialog = document.querySelector('#social-dialog')
 const socialBody = socialDialog.querySelector('.settings-body')
 const socialFriends = document.querySelector('#social-friend-list')
-const resetSocialTab = wireTabs(socialDialog.querySelector('.social-tabs'), () => { socialBody.scrollTop = 0 })
-if (!friends.length) showEmptyList(socialFriends, 'No friends yet.')
-for (const friend of friends) {
- const button = createFriendButton(friend)
- button.dataset.open = 'player'
- button.dataset.player = friend.player
- button.dataset.rating = friend.rating
- socialFriends.append(button)
+const socialIncoming = document.querySelector('#social-incoming-list')
+const socialOutgoing = document.querySelector('#social-outgoing-list')
+const socialStatus = document.querySelector('#social-status')
+const socialSearch = document.querySelector('#social-search')
+const socialSearchButton = document.querySelector('#social-search-button')
+const socialResults = document.querySelector('#social-search-results')
+let socialLoadVersion = 0
+let socialSearchVersion = 0
+let socialMutation = false
+const resetSocialTab = wireTabs(socialDialog.querySelector('.social-tabs'), () => {
+ socialBody.scrollTop = 0
+ if (socialDialog.open) void refreshSocial()
+})
+
+function setSocialStatus(message, error = false) {
+ socialStatus.textContent = message
+ socialStatus.dataset.error = String(error)
 }
+
+function socialPerson({ username }, actions) {
+ const row = document.createElement('div')
+ row.className = 'social-row'
+ const profile = createFriendButton({ player: username })
+ profile.dataset.open = 'player'
+ profile.dataset.player = username
+ row.append(profile)
+ const controls = document.createElement('div')
+ controls.className = 'social-actions'
+ for (const [action, label] of actions) {
+  const button = document.createElement('button')
+  button.type = 'button'
+  button.className = 'btn'
+  button.textContent = label
+  button.setAttribute('aria-label', label + ' ' + username)
+  button.addEventListener('click', () => void updateSocial(action, username, button))
+  controls.append(button)
+ }
+ if (controls.childElementCount) row.append(controls)
+ return row
+}
+
+function populateSocialList(list, entries, message, actions) {
+ list.replaceChildren(...entries.map(entry => socialPerson(entry, actions)))
+ if (!entries.length) showEmptyList(list, message)
+}
+
+async function refreshSocial() {
+ const version = ++socialLoadVersion
+ if (!signedInUser) {
+  setSocialStatus('Sign in to see friends and requests.')
+  return
+ }
+ setSocialStatus('Loading friends and requests…')
+ try {
+  const { friends, incoming, outgoing } = await accountRequest('/api/social')
+  if (version !== socialLoadVersion || !socialDialog.open) return
+  populateSocialList(socialFriends, friends, 'No friends yet.', [['remove', 'Remove']])
+  populateSocialList(socialIncoming, incoming, 'No incoming requests.', [['accept', 'Accept'], ['decline', 'Decline']])
+  populateSocialList(socialOutgoing, outgoing, 'No sent requests.', [['cancel', 'Cancel']])
+  setSocialStatus('')
+ } catch (error) {
+  if (version === socialLoadVersion && socialDialog.open) setSocialStatus(error.message, true)
+ }
+}
+
+async function searchSocial() {
+ const version = ++socialSearchVersion
+ const query = socialSearch.value.trim()
+ socialResults.replaceChildren()
+ socialResults.hidden = false
+ if (query.length < 2) {
+  showEmptyList(socialResults, 'Enter at least two characters of a username.')
+  return
+ }
+ showEmptyList(socialResults, 'Searching…')
+ try {
+  const { users } = await accountRequest('/api/social/search?q=' + encodeURIComponent(query))
+  if (version !== socialSearchVersion || !socialDialog.open) return
+  socialResults.replaceChildren(...users.map(user => {
+   const row = socialPerson(user, user.relationship === 'available' ? [['send', 'Send request']] : [])
+   if (user.relationship !== 'available') {
+    const state = document.createElement('span')
+    state.className = 'rating'
+    state.textContent = { friend: 'Friend', incoming: 'Incoming', outgoing: 'Request sent' }[user.relationship]
+    row.append(state)
+   }
+   return row
+  }))
+  if (!users.length) showEmptyList(socialResults, 'No matching users.')
+ } catch (error) {
+  if (version !== socialSearchVersion || !socialDialog.open) return
+  socialResults.replaceChildren()
+  showEmptyList(socialResults, error.message)
+ }
+}
+
+async function updateSocial(action, username, button) {
+ if (socialMutation) return
+ socialMutation = true
+ button.disabled = true
+ try {
+  await accountRequest('/api/social', 'POST', { action, username })
+  if (!socialDialog.open) return
+  if (document.activeElement === button) socialDialog.querySelector('[aria-selected=true]').focus()
+  await refreshSocial()
+  if (!socialResults.hidden) await searchSocial()
+ } catch (error) {
+  if (socialDialog.open) setSocialStatus(error.message, true)
+ } finally {
+  button.disabled = false
+  socialMutation = false
+ }
+}
+
+socialSearchButton.addEventListener('click', () => void searchSocial())
+socialSearch.addEventListener('keydown', event => {
+ if (event.key !== 'Enter') return
+ event.preventDefault()
+ void searchSocial()
+})
+socialSearch.addEventListener('input', () => {
+ socialSearchVersion++
+ socialResults.hidden = true
+ socialResults.replaceChildren()
+})
+socialDialog.addEventListener('close', () => {
+ socialLoadVersion++
+ socialSearchVersion++
+})
 document.querySelector('#open-social').addEventListener('click', () => {
  resetSocialTab()
+ for (const list of [socialFriends, socialIncoming, socialOutgoing, socialResults]) list.replaceChildren()
+ socialResults.hidden = true
+ socialSearch.value = ''
+ socialSearch.disabled = socialSearchButton.disabled = !signedInUser
  socialDialog.showModal()
  document.querySelector('#social-tab-friends').focus()
+ void refreshSocial()
 })
 
 const panel = document.querySelector('#panel')
@@ -1431,7 +1577,7 @@ const panels = {
  messages: () => ['Messages', 'There are no messages in this preview.'],
  puzzle: () => ['Daily puzzle', 'White to move. Find a back-rank mate in one.'],
  lesson: () => ['Control the center', 'The four center squares help your pieces reach more of the board. From the starting position, 1. e4 occupies one of those squares and opens lines for your queen and bishop.'],
- player: (player, rating) => [player, 'Elo ' + rating],
+ player: (player, rating) => [player, rating ? 'Elo ' + rating : 'Rating unavailable.'],
  'review-preview': () => ['Game History Preview', 'This sample board shows what a position from a past game can look like.'],
  review: player => ['Review game against ' + player, 'This is a sample game. The Game History table shows its result, accuracy, and move count.']
 }
@@ -1597,6 +1743,13 @@ document.querySelector('#profile-crop-save').addEventListener('click', () => {
 
 function setSignedInUser(user) {
  signedInUser = user || null
+ if (socialDialog.open) {
+  for (const list of [socialFriends, socialIncoming, socialOutgoing, socialResults]) list.replaceChildren()
+  socialSearchVersion++
+  socialResults.hidden = true
+  socialSearch.disabled = socialSearchButton.disabled = !signedInUser
+  void refreshSocial()
+ }
  authAvatar.hidden = !signedInUser
  authButton.toggleAttribute('data-authenticated', Boolean(signedInUser))
  authButton.className = signedInUser ? 'profile' : 'btn start'

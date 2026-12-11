@@ -1,6 +1,7 @@
 import argon2 from 'argon2'
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 import { connectDatabase, queryDatabase } from './db.js'
+import { changeFriendship, friendshipActions, listFriendships, searchFriendships } from './friendships.js'
 import { validateLogin, validateRegistration } from './validation.js'
 
 const COOKIE_NAME = 'boardwise_session'
@@ -182,9 +183,9 @@ async function login(request, response) {
   return sendJson(response, 200, { user: publicUser(user) })
 }
 
-async function currentUser(request, response) {
+async function requireSessionUser(request, response) {
   const token = readCookie(request, COOKIE_NAME)
-  if (!token) return sendJson(response, 401, { error: 'not_authenticated', message: 'You are not signed in.' })
+  if (!token) throw httpError(401, 'not_authenticated', 'You are not signed in.')
 
   const found = await queryDatabase(
     'SELECT u.id, u.username, u.created_at FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE s.token_hash = $1 AND s.expires_at > NOW() LIMIT 1',
@@ -193,10 +194,43 @@ async function currentUser(request, response) {
 
   if (!found.rows.length) {
     setSessionCookie(response, '', 0)
-    return sendJson(response, 401, { error: 'not_authenticated', message: 'Your session has expired.' })
+    throw httpError(401, 'not_authenticated', 'Your session has expired.')
   }
 
-  return sendJson(response, 200, { user: publicUser(found.rows[0]) })
+  return found.rows[0]
+}
+
+async function socialApi(request, response, route, method, searchParams) {
+  const user = await requireSessionUser(request, response)
+  if (route === '/api/social' && method === 'GET') {
+    return sendJson(response, 200, await listFriendships(user.id))
+  }
+  if (route === '/api/social/search' && method === 'GET') {
+    const prefix = (searchParams.get('q') ?? '').trim().toLowerCase()
+    if (!/^[a-z0-9_]{2,20}$/.test(prefix)) {
+      throw httpError(400, 'invalid_search', 'Enter at least two characters of a username.')
+    }
+    return sendJson(response, 200, { users: await searchFriendships(user.id, prefix) })
+  }
+  if (route !== '/api/social' || method !== 'POST') {
+    throw httpError(405, 'invalid_method', 'That friendship action is unavailable.')
+  }
+
+  requireBrowserRequest(request)
+  const input = await readJson(request)
+  const action = input?.action
+  const username = typeof input?.username === 'string' ? input.username.trim().toLowerCase() : ''
+  if ((action !== 'send' && !friendshipActions.has(action)) || !/^[a-z0-9_]{3,20}$/.test(username)) {
+    throw httpError(400, 'invalid_friendship_action', 'Choose a valid username and friendship action.')
+  }
+  const { rows } = await queryDatabase('SELECT id FROM users WHERE username_normalized = $1', [username])
+  const target = rows[0]
+  if (!target) throw httpError(404, 'user_not_found', 'That Boardwise user was not found.')
+  if (target.id === user.id) throw httpError(400, 'self_request', 'You cannot add yourself as a friend.')
+  if (!await changeFriendship(action, user.id, target.id)) {
+    throw httpError(409, 'friendship_conflict', 'That friendship or request has already changed.')
+  }
+  return sendJson(response, 200, { ok: true })
 }
 
 async function logout(request, response) {
@@ -317,7 +351,12 @@ async function handle(request, response) {
     if (route === '/api/health' && method === 'GET') return sendJson(response, 200, { ok: true })
     if (route === '/api/chess-com/ratings' && method === 'GET') return await chessComRatings(request, response, searchParams.get('username') ?? '')
     if (route === '/api/chess-com/avatar' && method === 'GET') return await chessComAvatar(request, response, searchParams.get('username') ?? '')
-    if (route === '/api/me' && method === 'GET') return await currentUser(request, response)
+    if (route === '/api/me' && method === 'GET') {
+      return sendJson(response, 200, { user: publicUser(await requireSessionUser(request, response)) })
+    }
+    if (route === '/api/social' || route === '/api/social/search') {
+      return await socialApi(request, response, route, method, searchParams)
+    }
     if (route === '/api/auth/register' && method === 'POST') return await register(request, response)
     if (route === '/api/auth/login' && method === 'POST') return await login(request, response)
     if (route === '/api/auth/logout' && method === 'POST') return await logout(request, response)
