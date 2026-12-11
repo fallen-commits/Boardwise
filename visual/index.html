@@ -250,6 +250,11 @@ dialog .btn{margin-top:14px}
 .social-shell .btn{margin:0}
 .social-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
 .social-row .friend-list-item{min-width:0;white-space:normal;overflow-wrap:anywhere}
+#social-search-results .social-row{gap:4px;padding:3px;background:var(--paper);border-radius:var(--radius);box-shadow:var(--shadow-soft)}
+#social-search-results .friend-list-item{--button-base:transparent;box-shadow:none}
+#social-search-results :is(.friend-list-item,.social-actions .btn):focus-visible{outline-offset:-2px}
+#social-search-results .social-actions .btn{--button-base:var(--hover);min-height:30px}
+#social-search-results .social-row > .rating{padding-inline:6px;font-size:12px}
 .social-requests-title{font-size:14px;margin:10px 0 6px}
 #social-status:not(:empty){padding:4px;color:var(--muted);font-size:13px}
 #social-status[data-error=true]{color:var(--error-ink)}
