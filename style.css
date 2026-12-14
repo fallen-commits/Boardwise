@@ -6,7 +6,7 @@
   --line: #222;
   --muted: #444;
   --selected: #eee;
-  --nav-width: 180px;
+  --nav-width: 170px;
 }
 
 * { box-sizing: border-box; }
@@ -30,7 +30,7 @@ h1, h2, dl, dd { margin: 0; }
   width: var(--nav-width);
   display: flex;
   flex-direction: column;
-  padding: 16px 12px 12px;
+  padding: 16px 8px 12px;
   background: white;
   border-right: 1px solid var(--line);
   overflow-y: auto;
@@ -41,8 +41,8 @@ h1, h2, dl, dd { margin: 0; }
   gap: 9px;
 }
 .brand {
-  padding: 0 3px;
-  margin-bottom: 15px;
+  padding: 0 8px;
+  margin-bottom: 14px;
   color: var(--ink);
   font-size: 20px;
   font-weight: 790;
@@ -50,7 +50,7 @@ h1, h2, dl, dd { margin: 0; }
 }
 .nav { display: grid; gap: 2px; }
 .nav > span, .sidebar-footer > div {
-  min-height: 37px;
+  min-height: 38px;
   padding: 5px 8px;
   font-size: 14px;
   font-weight: 650;
@@ -60,21 +60,22 @@ h1, h2, dl, dd { margin: 0; }
 .sidebar-footer .utility { gap: 14px; }
 
 main {
-  max-width: 1480px;
+  max-width: 1136px;
   margin-inline-start: var(--nav-width);
-  padding: 0 clamp(24px, 4.6vw, 64px) 32px clamp(20px, 3vw, 40px);
+  padding: 0 clamp(24px, 3.2vw, 42px) 32px;
 }
 .topbar {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  min-height: 63px;
+  min-height: 64px;
   font-size: 19px;
   font-weight: 700;
 }
 .avatar { display: block; flex: none; }
-.topbar .avatar, .feature .avatar { width: 28px; height: 28px; }
+.topbar .avatar { width: 32px; height: 32px; }
+.feature .avatar { width: 40px; height: 40px; }
 .connection { color: var(--muted); font-size: 14px; }
 .connection i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; }
 
@@ -82,38 +83,38 @@ main {
 .dashboard {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 13px;
-  padding: 11px 8px;
+  gap: 12px;
+  padding: 11px;
 }
 .play {
   min-width: 0;
   display: flex;
   flex-direction: column;
-  padding: 0 0 11px;
+  padding: 0 0 12px;
 }
-.play h1 { margin: 0 0 7px; font-size: 18px; font-weight: 760; }
-.time-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.play h1 { margin: 0 0 12px; font-size: 18px; line-height: 20px; font-weight: 760; }
+.time-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 
 button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
-  min-height: 44px;
+  min-height: 48px;
   padding: 5px 8px;
   border: 1px solid var(--line);
   border-radius: 0;
   background: white;
   color: inherit;
   font: inherit;
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 730;
 }
-.time-controls button { white-space: nowrap; }
+.time-controls button { min-height: 40px; font-size: 14px; white-space: nowrap; }
 .time-controls .active { background: var(--selected); border-color: var(--ink); }
-.start { min-height: 50px; margin-top: 6px; border: 2px solid var(--ink); }
-.play-options { display: grid; gap: 8px; flex: 1; margin-top: 20px; }
-.feature { display: flex; min-width: 0; flex-direction: column; }
+.start { min-height: 48px; margin-top: 12px; border: 2px solid var(--ink); }
+.play-options { display: grid; gap: 8px; margin-top: 24px; }
+.feature { display: flex; min-width: 0; flex-direction: column; border: 0; box-shadow: inset 0 0 0 1px var(--line); }
 .board-placeholder {
   display: grid;
   place-items: center;
@@ -124,12 +125,12 @@ button {
   font-weight: 640;
   letter-spacing: -.045em;
 }
-.feature-content { display: flex; flex: 1; flex-direction: column; gap: 10px; padding: 12px; }
-.feature h2 { min-height: 48px; font-size: clamp(14px, 1.56vw, 22px); font-weight: 740; }
-.feature h2 .icon { color: var(--ink); width: 27px; height: 27px; }
-.feature button { width: 100%; min-height: 49px; margin-top: auto; }
+.feature-content { display: flex; flex: 1; flex-direction: column; gap: 16px; padding: 16px; }
+.feature h2 { min-height: 40px; font-size: 17px; font-weight: 740; }
+.feature h2 .icon { color: var(--ink); width: 32px; height: 32px; }
+.feature button { width: 100%; min-height: 48px; margin-top: auto; }
 
-.summary { display: grid; grid-template-columns: minmax(0, 2.4fr) minmax(0, 1fr); gap: 20px; margin-top: 15px; }
+.summary { display: grid; grid-template-columns: minmax(0, 728fr) minmax(0, 300fr); gap: 24px; margin-top: 16px; }
 .summary section { min-height: 250px; min-width: 0; }
 .summary header {
   display: flex;
