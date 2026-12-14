@@ -1,13 +1,5 @@
-@font-face {
-  font-family: Montserrat;
-  src: url('./montserrat.woff2') format('woff2');
-  font-weight: 100 900;
-  font-display: swap;
-}
-
 :root {
   color-scheme: light;
-  font-family: Montserrat, system-ui, sans-serif;
   background: #fff;
   color: var(--ink);
   --ink: #111;
@@ -81,7 +73,8 @@ main {
   font-size: 19px;
   font-weight: 700;
 }
-.topbar .icon { width: 28px; height: 28px; }
+.avatar { display: block; flex: none; }
+.topbar .avatar, .feature .avatar { width: 28px; height: 28px; }
 .connection { color: var(--muted); font-size: 14px; }
 .connection i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid currentColor; }
 
