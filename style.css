@@ -57,7 +57,7 @@ h1, h2, dl, dd { margin: 0; }
 }
 .nav .selected { background: var(--selected); }
 .sidebar-footer { margin-top: auto; padding-top: 22px; }
-.sidebar-footer .utility { gap: 14px; }
+.sidebar-footer .utility { justify-content: center; gap: 14px; }
 
 main {
   max-width: 1136px;
