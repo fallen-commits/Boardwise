@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#262526">
+  <title>Boardwise</title>
+  <link rel="icon" href="./boardwise.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <svg class="icon-definitions" aria-hidden="true">
+    <symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 5 12 7-12 7z"/></symbol>
+    <symbol id="icon-puzzle" viewBox="0 0 24 24"><path d="M12 2H7a2 2 0 0 0-2 2v4H3v4h2v5a2 2 0 0 0 2 2h4v-2a2 2 0 0 1 4 0v2h4a2 2 0 0 0 2-2v-5h-2a2 2 0 0 1 0-4h2V4a2 2 0 0 0-2-2h-3v2a2 2 0 0 1-4 0z"/></symbol>
+    <symbol id="icon-learn" viewBox="0 0 24 24"><path d="m2 10 10-5 10 5-10 5zm4 2v4c4 3 8 3 12 0v-4m4-2v6"/></symbol>
+    <symbol id="icon-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18 14 14 0 0 1 0-18"/></symbol>
+    <symbol id="icon-train" viewBox="0 0 24 24"><path d="M6.5 6.5 17.5 17.5M5 5l3-3a1 1 0 0 1 1.5 0l3 3a1 1 0 0 1 0 1.5l-6 6a1 1 0 0 1-1.5 0l-3-3a1 1 0 0 1 0-1.5zM11.5 17.5l6-6a1 1 0 0 1 1.5 0l3 3a1 1 0 0 1 0 1.5l-6 6a1 1 0 0 1-1.5 0l-3-3a1 1 0 0 1 0-1.5z"/></symbol>
+    <symbol id="icon-stats" viewBox="0 0 24 24"><path d="M3 3v18h18M8 17v-4m5 4V9m5 8V5"/></symbol>
+    <symbol id="icon-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 1 3 7m-3-2v-5h5m4-5v5l3 2"/></symbol>
+    <symbol id="icon-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4.5 4.5"/></symbol>
+    <symbol id="icon-user" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="12" cy="9" r="3"/><path d="M6.5 20v-2a5.5 5.5 0 0 1 11 0v2"/></symbol>
+    <symbol id="icon-friends" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20v-2a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v2m1-15a3 3 0 0 1 0 6m2 3a4 4 0 0 1 3 4v2"/></symbol>
+    <symbol id="icon-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m4 7 8 6 8-6"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><path d="m10 3-.6 2.2-2 .9-2.1-.8-2 3.4 1.6 1.5v2.5l-1.6 1.5 2 3.4 2.1-.8 2 .9.6 2.3h4l.6-2.3 2-.9 2.1.8 2-3.4-1.6-1.5v-2.5l1.6-1.5-2-3.4-2.1.8-2-.9L14 3z"/><circle cx="12" cy="11.5" r="2.6"/></symbol>
+    <symbol id="icon-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11s-7-6-7-11a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="icon-menu" viewBox="0 0 24 24"><path d="M5 6h14M5 12h14M5 18h14"/></symbol>
+    <symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="icon-games" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></symbol>
+  </svg>
+  <aside class="sidebar" aria-label="Boardwise sidebar">
+    <div class="brand"><img src="./boardwise.svg" alt="" width="30" height="30"><span>Boardwise</span></div>
+    <nav class="nav" aria-label="Main navigation">
+      <span class="selected" aria-current="page"><svg class="icon" aria-hidden="true"><use href="#icon-play"/></svg> <span>Play</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-puzzle"/></svg> <span>Puzzles</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-learn"/></svg> <span>Learn</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-globe"/></svg> <span>Play Online</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-train"/></svg> <span>Train</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-stats"/></svg> <span>Stats</span></span>
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-history"/></svg> <span>Game History</span></span>
+    </nav>
+    <div class="sidebar-footer">
+      <div><svg class="icon" aria-hidden="true"><use href="#icon-search"/></svg> <span>Search</span></div>
+      <div><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg> <span>Guest</span></div>
+      <div class="utility">
+        <button type="button" aria-label="Friends" disabled><svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg></button>
+        <button type="button" aria-label="Messages" disabled><svg class="icon" aria-hidden="true"><use href="#icon-mail"/></svg></button>
+        <button type="button" aria-label="Settings" disabled><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></button>
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <header class="topbar">
+      <span><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg> Guest</span>
+      <span class="connection"><i></i> Connected</span>
+    </header>
+
+    <section class="dashboard" aria-label="Play and learn">
+      <section class="play" aria-labelledby="play-title">
+        <h1 id="play-title">Play Online</h1>
+        <div class="time-controls" aria-label="Time controls">
+          <button class="active" type="button" disabled>5 min</button>
+          <button type="button" disabled>1 min</button>
+          <button type="button" disabled>10 min</button>
+        </div>
+        <button class="start" type="button" disabled>Start Game</button>
+        <div class="play-options">
+          <button type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-globe"/></svg> Play Online</button>
+          <button type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-pin"/></svg> Play Local</button>
+          <button type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-train"/></svg> Train</button>
+          <button type="button" disabled><svg class="icon" aria-hidden="true"><use href="#icon-friends"/></svg> Play a Friend</button>
+        </div>
+      </section>
+
+      <article class="feature">
+        <div class="board-placeholder">Board</div>
+        <div class="feature-content">
+          <h2><svg class="icon" aria-hidden="true"><use href="#icon-puzzle"/></svg> Daily Puzzle</h2>
+          <button type="button" disabled>Solve Puzzle</button>
+        </div>
+      </article>
+      <article class="feature">
+        <div class="board-placeholder">Board</div>
+        <div class="feature-content">
+          <h2><svg class="icon" aria-hidden="true"><use href="#icon-learn"/></svg> Lesson Name</h2>
+          <button type="button" disabled>Start Lesson</button>
+        </div>
+      </article>
+      <article class="feature">
+        <div class="board-placeholder">Board</div>
+        <div class="feature-content">
+          <h2><svg class="icon" aria-hidden="true"><use href="#icon-user"/></svg> vs User</h2>
+          <button type="button" disabled>Review Game</button>
+        </div>
+      </article>
+    </section>
+
+    <div class="summary">
+      <section class="history" aria-labelledby="history-title">
+        <header>
+          <h2 id="history-title">Game History</h2>
+          <button type="button" aria-label="Game history options" disabled><svg class="icon" aria-hidden="true"><use href="#icon-menu"/></svg></button>
+        </header>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th scope="col">Opponent</th><th scope="col">Time Control</th><th scope="col">Result</th><th scope="col">Accuracy</th><th scope="col">Moves</th><th scope="col">Date</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="stats" aria-labelledby="stats-title">
+        <header>
+          <h2 id="stats-title">Stats</h2>
+          <button type="button" aria-label="Open stats" disabled><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+        </header>
+        <dl>
+          <div><dt><svg class="icon" aria-hidden="true"><use href="#icon-games"/></svg> Games</dt><dd>0</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true"><use href="#icon-puzzle"/></svg> Puzzles</dt><dd>0</dd></div>
+          <div><dt><svg class="icon" aria-hidden="true"><use href="#icon-learn"/></svg> Lessons</dt><dd>0</dd></div>
+        </dl>
+      </section>
+    </div>
+  </main>
+</body>
+</html>
